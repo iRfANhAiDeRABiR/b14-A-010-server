@@ -1,0 +1,93 @@
+export const APP_INFO = {
+  NAME: 'CareSync API',
+  SERVICE: 'CareSync API',
+  VERSION: '1.0.0',
+  API_PREFIX: '/api',
+  DEFAULT_PORT: 5000,
+  DEFAULT_DATABASE_NAME: 'caresync',
+  DEFAULT_CLIENT_URL: 'http://localhost:3000',
+  PLANNED_PRODUCTION_CLIENT_URL: 'https://caresync-health.vercel.app',
+} as const;
+
+export const REQUEST_LIMITS = {
+  JSON_BODY_LIMIT: '1mb',
+  URL_ENCODED_LIMIT: '1mb',
+  DEFAULT_RATE_LIMIT_WINDOW_MS: 15 * 60 * 1000,
+  DEFAULT_RATE_LIMIT_MAX: 300,
+  GRACEFUL_SHUTDOWN_TIMEOUT_MS: 10_000,
+} as const;
+
+export const DOMAIN_CONVENTIONS = {
+  TIMEZONE: 'Asia/Dhaka',
+  CURRENCY: 'BDT',
+  MONETARY_UNIT: 'major',
+} as const;
+
+export const PAGINATION_DEFAULTS = {
+  DEFAULT_PAGE: 1,
+  DEFAULT_LIMIT: 10,
+  MAX_LIMIT: 100,
+  DEFAULT_SORT_ORDER: 'desc',
+} as const;
+
+/**
+ * Canonical role values matched strictly against client contracts
+ * (client/src/types/domain.ts). Patients register publicly as `"patient"`.
+ */
+export const USER_ROLES = ['patient', 'operator', 'admin'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const ACCOUNT_STATUSES = ['active', 'suspended', 'pending'] as const;
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
+
+export const DOCTOR_APPLICATION_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type DoctorApplicationStatus = (typeof DOCTOR_APPLICATION_STATUSES)[number];
+
+export const VERIFICATION_STATUSES = [
+  'Pending',
+  'Approved',
+  'Rejected',
+  'Verified',
+  'Suspended',
+] as const;
+export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
+
+export const APPOINTMENT_STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'] as const;
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
+
+export const CONSULTATION_PROGRESS_STATUSES = ['Pending', 'In-Progress', 'Completed'] as const;
+export type ConsultationProgress = (typeof CONSULTATION_PROGRESS_STATUSES)[number];
+
+export const PAYMENT_STATUSES = ['Paid', 'Unpaid'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const CONSULTATION_MODES = ['Online', 'In-Person'] as const;
+export type ConsultationMode = (typeof CONSULTATION_MODES)[number];
+
+export const ATTENDANCE_STATUSES = ['Not Marked', 'Present', 'Absent'] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+export const SUPPORT_TICKET_STATUSES = ['Open', 'In Progress', 'Resolved'] as const;
+export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
+
+export const ERROR_CODES = {
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  NOT_FOUND: 'NOT_FOUND',
+  ROUTE_NOT_FOUND: 'ROUTE_NOT_FOUND',
+  USER_NOT_FOUND: 'USER_NOT_FOUND',
+  DUPLICATE_RESOURCE: 'DUPLICATE_RESOURCE',
+  SLOT_CONFLICT: 'SLOT_CONFLICT',
+  INVALID_IDENTIFIER: 'INVALID_IDENTIFIER',
+  INVALID_JSON: 'INVALID_JSON',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  CORS_FORBIDDEN: 'CORS_FORBIDDEN',
+  RATE_LIMITED: 'RATE_LIMITED',
+  DATABASE_UNAVAILABLE: 'DATABASE_UNAVAILABLE',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+} as const;
+
+export type AppErrorCode = (typeof ERROR_CODES)[number extends keyof typeof ERROR_CODES
+  ? never
+  : keyof typeof ERROR_CODES];
