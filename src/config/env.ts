@@ -1,10 +1,11 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-import { APP_INFO, REQUEST_LIMITS } from '../constants/app.constants.js';
+import { APP_INFO, AUTH_DEFAULTS, REQUEST_LIMITS } from '../constants/app.constants.js';
 import { maskSensitiveText, setLoggerLevel, type LogLevel } from '../utils/logger.js';
 
 export type NodeEnvironment = 'development' | 'test' | 'production';
+export type CookieSameSitePolicy = 'lax' | 'strict' | 'none';
 
 export interface ServerEnvConfig {
   nodeEnv: NodeEnvironment;
@@ -20,6 +21,12 @@ export interface ServerEnvConfig {
   rateLimitWindowMs: number;
   rateLimitMax: number;
   serverUrl: string;
+  jwtSecret: string;
+  jwtExpiresIn: string;
+  authCookieName: string;
+  authCookieMaxAgeDays: number;
+  authCookieSameSite: CookieSameSitePolicy;
+  googleClientId: string;
 }
 
 function isValidHttpUrl(value: string): boolean {
@@ -36,7 +43,6 @@ function isValidMongoUri(value: string): boolean {
   if (!trimmed.startsWith('mongodb://') && !trimmed.startsWith('mongodb+srv://')) {
     return false;
   }
-  // Must have at least a host after scheme
   const withoutScheme = trimmed.replace(/^mongodb(?:\+srv)?:\/\//, '');
   const hostPart = withoutScheme.includes('@')
     ? withoutScheme.split('@').slice(1).join('@')
@@ -133,6 +139,54 @@ const rawEnvSchema = z.object({
     .optional()
     .transform((val) => (val && val.length > 0 ? val : 'http://localhost:5000'))
     .refine(isValidHttpUrl, 'SERVER_URL must be a valid HTTP or HTTPS URL.'),
+  JWT_SECRET: z
+    .string({ error: 'JWT_SECRET is required.' })
+    .trim()
+    .min(
+      AUTH_DEFAULTS.MIN_JWT_SECRET_LENGTH,
+      `JWT_SECRET must be at least ${AUTH_DEFAULTS.MIN_JWT_SECRET_LENGTH} characters long.`,
+    ),
+  JWT_EXPIRES_IN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : AUTH_DEFAULTS.DEFAULT_JWT_EXPIRES_IN))
+    .refine(
+      (val) => /^\d+[smhd]$/.test(val),
+      'JWT_EXPIRES_IN must use duration format such as 7d, 12h, or 3600s.',
+    ),
+  AUTH_COOKIE_NAME: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : AUTH_DEFAULTS.DEFAULT_COOKIE_NAME))
+    .refine(
+      (val) => /^[a-zA-Z0-9_-]{3,64}$/.test(val),
+      'AUTH_COOKIE_NAME must be 3-64 alphanumeric, underscore, or hyphen characters.',
+    ),
+  AUTH_COOKIE_MAX_AGE_DAYS: z
+    .string()
+    .optional()
+    .transform((val) =>
+      val && val.trim() !== '' ? Number(val.trim()) : AUTH_DEFAULTS.DEFAULT_COOKIE_MAX_AGE_DAYS,
+    )
+    .refine(
+      (num) => Number.isInteger(num) && num >= 1 && num <= 30,
+      'AUTH_COOKIE_MAX_AGE_DAYS must be an integer between 1 and 30.',
+    ),
+  AUTH_COOKIE_SAMESITE: z
+    .string()
+    .optional()
+    .transform((val) => (val && val.trim() !== '' ? val.trim().toLowerCase() : 'lax'))
+    .refine(
+      (val): val is CookieSameSitePolicy => val === 'lax' || val === 'strict' || val === 'none',
+      'AUTH_COOKIE_SAMESITE must be lax, strict, or none.',
+    ),
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => val ?? ''),
 });
 
 export function parseEnvConfig(rawEnv: Record<string, string | undefined>): ServerEnvConfig {
@@ -181,6 +235,12 @@ export function parseEnvConfig(rawEnv: Record<string, string | undefined>): Serv
     rateLimitWindowMs: data.RATE_LIMIT_WINDOW_MS,
     rateLimitMax: data.RATE_LIMIT_MAX,
     serverUrl: new URL(data.SERVER_URL).origin,
+    jwtSecret: data.JWT_SECRET,
+    jwtExpiresIn: data.JWT_EXPIRES_IN,
+    authCookieName: data.AUTH_COOKIE_NAME,
+    authCookieMaxAgeDays: data.AUTH_COOKIE_MAX_AGE_DAYS,
+    authCookieSameSite: data.AUTH_COOKIE_SAMESITE,
+    googleClientId: data.GOOGLE_CLIENT_ID,
   };
 }
 

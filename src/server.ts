@@ -18,6 +18,7 @@ export async function startServer(): Promise<Server> {
     isProduction: env.isProduction,
     allowedOrigins: env.allowedOrigins,
     trustProxy: env.trustProxy,
+    authCookieName: env.authCookieName,
     rateLimitWindowMs: env.rateLimitWindowMs,
     rateLimitMax: env.rateLimitMax,
   });

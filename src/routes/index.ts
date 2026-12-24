@@ -1,10 +1,12 @@
 import { Router } from 'express';
 
 import type { DatabaseReadinessState } from '../config/database.js';
+import { createAuthRouter, type AuthRouterOptions } from '../modules/auth/auth.route.js';
 import { createHealthRouter } from '../modules/health/health.route.js';
 
 export interface ApiRouterOptions {
   checkDatabaseReadiness?: () => DatabaseReadinessState;
+  authRouterOptions?: AuthRouterOptions;
 }
 
 export function createApiRouter(options: ApiRouterOptions = {}): Router {
@@ -15,8 +17,10 @@ export function createApiRouter(options: ApiRouterOptions = {}): Router {
     createHealthRouter({ checkDatabaseReadiness: options.checkDatabaseReadiness }),
   );
 
-  // Future domain modules will be mounted here in Server Steps 02–09:
-  // /auth, /profile, /operator, /doctors, /departments, /clinics,
+  apiRouter.use('/auth', createAuthRouter(options.authRouterOptions));
+
+  // Future domain modules will be mounted here in Server Steps 03–09:
+  // /profile, /operator, /doctors, /departments, /clinics,
   // /slots, /appointments, /payments, /analytics, /admin,
   // /contact, /saved-specialists, /ai
 

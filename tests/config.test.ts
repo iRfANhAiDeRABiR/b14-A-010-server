@@ -10,6 +10,8 @@ describe('Environment Validation & Configuration Safety', () => {
     CLIENT_URL: 'http://localhost:3000',
     ALLOWED_ORIGINS: 'http://localhost:3000',
     LOG_LEVEL: 'info',
+    JWT_SECRET: 'test-only-signing-secret-with-at-least-32-chars',
+    JWT_EXPIRES_IN: '7d',
   };
 
   it('parses valid environment configuration and normalizes allowed origins cleanly', () => {
