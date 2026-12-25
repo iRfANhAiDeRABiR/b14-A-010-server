@@ -8,7 +8,7 @@ Backend REST API for **CareSync — Next-Gen Telehealth & Specialist Care Bookin
 
 This repository provides the Express API backend powering CareSync's role-based healthcare ecosystem (`patient`, `operator` doctor/clinic, `admin`), designed for exact compatibility with the Next.js App Router frontend.
 
-### Current Implementation Status (Server Step 06 of 10 — Commits 06–07)
+### Current Implementation Status (Server Step 07 of 10 — Commits 08–09)
 
 - **Step 01 (Foundation):** Strict ESM TypeScript (`NodeNext` -> `dist/`), Zod env validation, MongoDB Atlas connection manager, Helmet security headers, exact-origin credentialed CORS, cookie parser, baseline rate limiter, PII-redacting logger, centralized error handling, Zod request validation, server pagination utilities, graceful shutdown, and health endpoints.
 - **Step 02 (Authentication & Authorization):**
@@ -37,8 +37,12 @@ This repository provides the Express API backend powering CareSync's role-based 
   - Mongoose `Appointment` (`appointments`), `Prescription` (`prescriptions`), and `ConsultationNoteAttachment` (`consultation_note_attachments`) models with partial unique active-slot and patient-scoped `Idempotency-Key` indexes
   - Patient reservation booking (`POST /api/appointments`), atomic 10-minute slot holds, lazy compare-and-set expiry cleanup, cancellation & slot release (`PATCH /api/appointments/:id/cancel`), patient list with segmented `counts`, online meeting room access, and privacy-stripped Admin Appointment Monitoring (`/api/admin/appointments*`)
   - Operator patient queue & day summary (`/api/operator/appointments*`), optimistic-versioned attendance and consultation progress transitions (`Pending -> In-Progress -> Completed`), single-issue digital prescriptions with PDFKit binary downloads (`/api/appointments/:id/prescription/download`), and private-storage consultation notes & attachments with `doctor_draft` / `patient_visible` isolation
+- **Step 07 (SSLCommerz Sandbox Payments & Official PDF Receipts — Commits 08–09):**
+  - Mongoose `Payment` (`payments`) model with hidden `valId`/`bankTranId`, sparse unique `invoiceNumber`, and patient-scoped `Idempotency-Key` index
+  - SSLCommerz v4 checkout initiation (`POST /api/payments/initiate`), server-to-server Validation API verification (`src/utils/sslcommerz.ts`), idempotent `success`/`fail`/`cancel`/`ipn` handlers with dedicated CORS/CSRF callback handling, late-payment `REQUIRES_RECONCILIATION` protection, and verified status endpoint (`GET /api/payments/status/:reference`)
+  - Patient financial summary (`GET /api/payments/summary`), paginated payment history (`GET /api/payments`), immutable consultation invoices (`GET /api/payments/:id/invoice`), authentic PDFKit consultation receipts (`GET /api/payments/:id/receipt`), and Admin Transaction Auditing (`/api/admin/transactions*`)
 
-> SSLCommerz payments & PDF receipts, analytics aggregations, and Gemini AI endpoints are **planned for Server Steps 07–10**.
+> MongoDB analytics aggregations and Gemini AI assistant endpoints are **planned for Server Steps 08–10**.
 
 ---
 
@@ -118,7 +122,9 @@ Local API server URL: **http://localhost:5000**
 | `IMGBB_API_KEY`                   | Optional | `""`                          | Server-only ImgBB API key for public avatar uploads (`503` if unset) |
 | `PRIVATE_UPLOAD_DIR`              | Optional | `storage/private-credentials` | Local directory for private doctor verification documents            |
 | `DEMO_SEED_ENABLED` / `DEMO_*`    | Optional | `false`                       | Isolated non-production demo account seeding variables               |
-| `SSLCOMMERZ_*` / `GEMINI_API_KEY` | Planned  | —                             | Reserved for Steps 07 and 09                                         |
+| `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | Optional | `""`                          | Server-only SSLCommerz sandbox/live credentials (`503` if unset)     |
+| `SSLCOMMERZ_IS_LIVE`                                | Optional | `false`                       | `false` (`sandbox.sslcommerz.com`) \| `true` (`securepay...`)        |
+| `GEMINI_API_KEY`                                    | Planned  | —                             | Reserved for Step 09                                                 |
 
 ---
 
@@ -161,7 +167,10 @@ Local API server URL: **http://localhost:5000**
 | `GET/POST/PATCH/DELETE`  | `/api/slots` & `/api/slots/{summary,:slotId}`        | Protected (`approved op`)    | Doctor schedule CRUD with atomic overlap prevention (Ch.2)  |
 | `GET/POST/PATCH`         | `/api/appointments*`                                 | Protected (`patient`/shared) | Atomic booking, cancellation, meeting, prescription & notes |
 | `GET/PATCH/POST/PUT/DEL` | `/api/operator/appointments*`                        | Protected (`approved op`)    | Patient queue, attendance, progress, Rx & private notes     |
-| `GET`                    | `/api/admin/appointments*`                           | Protected (`admin`)          | Privacy-safe global appointment monitoring & timelines      |
+| `GET`                    | `/api/admin/appointments*`                                | Protected (`admin`)           | Privacy-safe global appointment monitoring & timelines      |
+| `POST`                   | `/api/payments/{initiate,success,fail,cancel,ipn}`        | Patient / SSLCommerz          | SSLCommerz checkout initiation, callbacks & IPN validation  |
+| `GET`                    | `/api/payments/{summary,status/:ref,:id,invoice,receipt}` | Protected (`patient`/`admin`) | Payment history, immutable invoice & PDFKit receipt stream  |
+| `GET`                    | `/api/admin/transactions*`                                | Protected (`admin`)           | Financial transaction ledger & verified revenue auditing    |
 
 See **[docs/API_CONTRACT.md](docs/API_CONTRACT.md)** for validation schemas, cookie rules, CSRF design, and upcoming modules.
 

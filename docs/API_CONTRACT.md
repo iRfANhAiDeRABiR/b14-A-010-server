@@ -1,7 +1,7 @@
-# CareSync Backend API Contract (Server Step 06 — Appointments, Queue, Prescriptions & Notes)
+# CareSync Backend API Contract (Server Step 07 — SSLCommerz Payments & PDF Receipts)
 
-> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\` & `src/features/{appointments,consultations,prescriptions,consultation-notes}/`).
-> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 07–10.
+> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\{payment,payment-history,invoice}-api-contract.md`).
+> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 08–10.
 
 ---
 
@@ -223,9 +223,26 @@ All routes require `authenticate`, `authorize('operator')`, and `requireApproved
 
 ---
 
-## 10. Planned Server Modules (Steps 07–10)
+## 10. SSLCommerz Sandbox Payments, Receipts & Admin Transaction Auditing (Implemented — Server Step 07, Commits 08–09)
 
-- **Step 07:** `/api/payments*`, `/api/admin/transactions*`
+### Gateway Checkout & Callbacks (`/api/payments*`)
+- `POST /api/payments/initiate` — Patient-only, owner-verified; supports `Idempotency-Key`, validates active non-expired reservation (`410 RESERVATION_EXPIRED`, `409 ALREADY_PAID` / `APPOINTMENT_CANCELLED`), derives exact BDT amount from MongoDB, calls SSLCommerz v4 API (`sandbox.sslcommerz.com` / `securepay.sslcommerz.com`), and returns `{ paymentId, paymentReference, gatewayUrl, expiresAt }`.
+- `POST /api/payments/success`, `/fail`, `/cancel`, `/ipn` — Explicitly exempted from cookie-based CSRF & browser CORS rejection (never rely on browser cookies); authenticates strictly via server-to-server SSLCommerz Validation API (`val_id` + `store_id` + `store_passwd`), confirms exact `tran_id`, `amount`, and `BDT` currency, handles duplicate callbacks/IPNs idempotently, books slot & confirms appointment (`Confirmed` / `Paid`) when hold is active or marks `REQUIRES_RECONCILIATION` without double-booking when hold expired, and redirects browsers to `${CLIENT_URL}/{success|fail|cancel}?ref=${paymentReference}`.
+- `GET /api/payments/status/:reference` — Patient-owner verified status restoration (`PENDING | PROCESSING | SUCCESS | FAILED | CANCELLED | EXPIRED | REQUIRES_RECONCILIATION`) with `canRetry` and `serverTime`.
+
+### Payment History, Immutable Invoices & PDFKit Receipts
+- `GET /api/payments/summary` — Patient totals (`totalPaidAmount`, `paidTransactionCount`, `pendingPaymentCount`, `currentMonthPaidAmount` in `Asia/Dhaka` month bounds) counting strictly verified `Paid` records.
+- `GET /api/payments` & `GET /api/payments/:paymentId` — Paginated, filtered history (with `latestAppointmentPaid` / `canRetry`) and single-record lookup by `_id`, `paymentReference`, or `transactionId` omitting `valId`/`bankTranId`.
+- `GET /api/payments/:paymentId/invoice` — Immutable verified consultation invoice snapshot (`409 UNPAID_TRANSACTION` if unpaid or pending reconciliation).
+- `GET /api/payments/:paymentId/receipt` — Authorized (`patient` owner or `admin`) **PDFKit** binary receipt stream (`application/pdf`, `CareSync-Invoice-<InvoiceNumber>.pdf`, `nosniff`, `private, no-store`) including appointment details, verified doctor registration number, fee breakdown, and payment confirmation.
+
+### Admin Financial Transaction Auditing (`/api/admin/transactions*`)
+- `GET /api/admin/transactions` & `GET /api/admin/transactions/:transactionId` — Filtered paginated ledger with `summary.totalVerifiedRevenue` summing only verified `Paid` transactions, strictly excluding gateway secrets and raw validation IDs.
+
+---
+
+## 11. Planned Server Modules (Steps 08–10)
+
 - **Step 08:** `/api/analytics/operator` (`$match`, `$group`, `$project`), `/api/analytics/patient`, `/api/admin/analytics`
 - **Step 09:** `/api/ai/chat`, `/api/saved-specialists*`, `/api/appointments/:id/review`, `/api/contact`, `/api/admin/tickets*`
 - **Step 10:** End-to-end verification, demo seeding & Render deployment

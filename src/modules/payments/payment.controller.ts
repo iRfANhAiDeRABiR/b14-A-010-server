@@ -9,7 +9,15 @@ import {
   createPaymentGatewayService,
   type PaymentGatewayServiceDependencies,
 } from './payment.service.js';
-import type { InitiatePaymentInput } from './payment.validation.js';
+import {
+  createPaymentHistoryService,
+  type PaymentHistoryServiceDependencies,
+} from './paymentHistory.service.js';
+import type {
+  AdminTransactionsQueryInput,
+  InitiatePaymentInput,
+  PatientPaymentsQueryInput,
+} from './payment.validation.js';
 
 function getAuthenticatedUser(req: Request) {
   if (!req.user?.id) {
@@ -93,6 +101,116 @@ export function createPaymentGatewayController(deps: PaymentGatewayServiceDepend
           ? 'IPN transaction verified.'
           : 'IPN transaction processed without verification.',
         data: { verified: result.verified, paymentReference: result.paymentReference },
+      });
+    }),
+  };
+}
+
+function sanitizePdfFilename(rawName: string): string {
+  return rawName.replace(/["\\\r\n;]/g, '_').slice(0, 120) || 'CareSync-Invoice.pdf';
+}
+
+export function createPaymentHistoryController(deps: PaymentHistoryServiceDependencies = {}) {
+  const service = createPaymentHistoryService(deps);
+
+  return {
+    getPatientSummary: catchAsync(async (req: Request, res: Response) => {
+      const user = getAuthenticatedUser(req);
+      const summary = await service.getPatientPaymentSummary(user.id);
+      sendResponse(res, {
+        statusCode: 200,
+        message: 'Payment summary retrieved successfully.',
+        data: summary,
+      });
+    }),
+
+    listPatientPayments: catchAsync(async (req: Request, res: Response) => {
+      const user = getAuthenticatedUser(req);
+      const { query } = getValidatedData<unknown, PatientPaymentsQueryInput>(res);
+      const result = await service.listPatientPayments(
+        user.id,
+        query ?? { sort: 'newest', page: 1, limit: 10 },
+      );
+
+      sendResponse(res, {
+        statusCode: 200,
+        message: 'Transactions retrieved successfully.',
+        data: result.data,
+        meta: result.meta,
+      });
+    }),
+
+    getPatientPaymentDetails: catchAsync(async (req: Request, res: Response) => {
+      const user = getAuthenticatedUser(req);
+      const paymentId = String(req.params.paymentId ?? '');
+      const details = await service.getPatientPaymentDetails(user.id, paymentId);
+
+      sendResponse(res, {
+        statusCode: 200,
+        message: 'Payment details retrieved successfully.',
+        data: details,
+      });
+    }),
+
+    getConsultationInvoice: catchAsync(async (req: Request, res: Response) => {
+      const user = getAuthenticatedUser(req);
+      const paymentId = String(req.params.paymentId ?? '');
+      const invoice = await service.getConsultationInvoice({
+        callerUserId: user.id,
+        callerRole: user.role,
+        identifier: paymentId,
+      });
+
+      sendResponse(res, {
+        statusCode: 200,
+        message: 'Consultation invoice retrieved successfully.',
+        data: invoice,
+      });
+    }),
+
+    downloadPaymentReceipt: catchAsync(async (req: Request, res: Response) => {
+      const user = getAuthenticatedUser(req);
+      const paymentId = String(req.params.paymentId ?? '');
+      const { buffer, filename } = await service.downloadPaymentReceiptPdf({
+        callerUserId: user.id,
+        callerRole: user.role,
+        identifier: paymentId,
+      });
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Length', String(buffer.byteLength));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${sanitizePdfFilename(filename)}"`,
+      );
+      res.status(200).send(buffer);
+    }),
+
+    listAdminTransactions: catchAsync(async (_req: Request, res: Response) => {
+      const { query } = getValidatedData<unknown, AdminTransactionsQueryInput>(res);
+      const result = await service.listAdminTransactions(
+        query ?? { page: 1, limit: 10, sort: 'newest' },
+      );
+
+      sendResponse(res, {
+        statusCode: 200,
+        message: 'Platform transactions retrieved successfully.',
+        data: result.data,
+        meta: result.meta,
+        summary: result.summary,
+      });
+    }),
+
+    getAdminTransactionDetails: catchAsync(async (req: Request, res: Response) => {
+      const transactionId = String(req.params.transactionId ?? '');
+      const details = await service.getAdminTransactionDetails(transactionId);
+
+      sendResponse(res, {
+        statusCode: 200,
+        message: 'Transaction details retrieved successfully.',
+        data: details,
       });
     }),
   };

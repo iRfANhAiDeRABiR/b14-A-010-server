@@ -11,6 +11,8 @@ import {
   createAdminDepartmentRouter,
   type DepartmentRouterOptions,
 } from '../departments/department.route.js';
+import { createAdminTransactionRouter } from '../payments/payment.route.js';
+import type { PaymentHistoryServiceDependencies } from '../payments/paymentHistory.service.js';
 import { USER_ROLE } from '../users/user.constants.js';
 import { createAdminController, type AdminControllerDependencies } from './admin.controller.js';
 import {
@@ -28,6 +30,7 @@ export interface AdminRouterOptions {
   controllerDeps?: AdminControllerDependencies;
   departmentRouterOptions?: DepartmentRouterOptions;
   appointmentRouterOptions?: AppointmentRouterOptions;
+  transactionHistoryServiceDeps?: PaymentHistoryServiceDependencies;
 }
 
 export function createAdminRouter(options: AdminRouterOptions = {}): Router {
@@ -80,6 +83,12 @@ export function createAdminRouter(options: AdminRouterOptions = {}): Router {
 
   // Global Appointment Monitoring
   router.use('/appointments', createAdminAppointmentRouter(options.appointmentRouterOptions));
+
+  // Financial Transaction Auditing
+  router.use(
+    '/transactions',
+    createAdminTransactionRouter({ historyServiceDeps: options.transactionHistoryServiceDeps }),
+  );
 
   return router;
 }
