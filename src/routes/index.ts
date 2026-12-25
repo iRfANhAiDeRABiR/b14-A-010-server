@@ -2,6 +2,10 @@ import { Router } from 'express';
 
 import type { DatabaseReadinessState } from '../config/database.js';
 import { createAdminRouter, type AdminRouterOptions } from '../modules/admin/admin.route.js';
+import {
+  createAppointmentRouter,
+  type AppointmentRouterOptions,
+} from '../modules/appointments/appointment.route.js';
 import { createAuthRouter, type AuthRouterOptions } from '../modules/auth/auth.route.js';
 import { createClinicRouter, type ClinicRouterOptions } from '../modules/clinics/clinic.route.js';
 import {
@@ -32,6 +36,7 @@ export interface ApiRouterOptions {
   doctorRouterOptions?: DoctorRouterOptions;
   homeRouterOptions?: HomeRouterOptions;
   slotRouterOptions?: SlotRouterOptions;
+  appointmentRouterOptions?: AppointmentRouterOptions;
 }
 
 export function createApiRouter(options: ApiRouterOptions = {}): Router {
@@ -51,9 +56,10 @@ export function createApiRouter(options: ApiRouterOptions = {}): Router {
   apiRouter.use('/clinics', createClinicRouter(options.clinicRouterOptions));
   apiRouter.use('/doctors', createDoctorRouter(options.doctorRouterOptions));
   apiRouter.use('/slots', createSlotRouter(options.slotRouterOptions));
+  apiRouter.use('/appointments', createAppointmentRouter(options.appointmentRouterOptions));
 
-  // Future domain modules will be mounted here in Server Steps 06–09:
-  // /appointments, /payments, /analytics, /contact, /saved-specialists, /ai
+  // Future domain modules will be mounted here in Server Steps 07–09:
+  // /payments, /analytics, /contact, /saved-specialists, /ai
 
   return apiRouter;
 }

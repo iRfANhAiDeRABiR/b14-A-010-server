@@ -4,6 +4,10 @@ import { authenticate as defaultAuthenticate } from '../../middlewares/authentic
 import { authorize } from '../../middlewares/authorize.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
 import {
+  createAdminAppointmentRouter,
+  type AppointmentRouterOptions,
+} from '../appointments/appointment.route.js';
+import {
   createAdminDepartmentRouter,
   type DepartmentRouterOptions,
 } from '../departments/department.route.js';
@@ -23,6 +27,7 @@ export interface AdminRouterOptions {
   authenticateMiddleware?: RequestHandler;
   controllerDeps?: AdminControllerDependencies;
   departmentRouterOptions?: DepartmentRouterOptions;
+  appointmentRouterOptions?: AppointmentRouterOptions;
 }
 
 export function createAdminRouter(options: AdminRouterOptions = {}): Router {
@@ -72,6 +77,9 @@ export function createAdminRouter(options: AdminRouterOptions = {}): Router {
 
   // Medical Department Governance
   router.use('/departments', createAdminDepartmentRouter(options.departmentRouterOptions));
+
+  // Global Appointment Monitoring
+  router.use('/appointments', createAdminAppointmentRouter(options.appointmentRouterOptions));
 
   return router;
 }
