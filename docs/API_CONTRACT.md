@@ -1,7 +1,7 @@
-# CareSync Backend API Contract (Server Step 05 — Doctor Scheduling & Overlap Prevention)
+# CareSync Backend API Contract (Server Step 06 — Appointments, Queue, Prescriptions & Notes)
 
-> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\operator-schedule-api-contract.md` & `src/features/{schedule,appointments}/`).
-> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 06–10.
+> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\` & `src/features/{appointments,consultations,prescriptions,consultation-notes}/`).
+> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 07–10.
 
 ---
 
@@ -200,9 +200,31 @@ All routes require `authenticate`, `authorize('operator')`, and `requireApproved
 
 ---
 
-## 09. Planned Server Modules (Steps 06–10)
+## 09. Appointments, Patient Queue, Prescriptions & Notes (Implemented — Server Step 06, Commits 06–07)
 
-- **Step 06:** `/api/appointments*`, `/api/operator/appointments*`, `/api/admin/appointments*`
+### Patient Appointment Booking & Management (`/api/appointments*`)
+- Maintains four independent statuses: `appointmentStatus` (`Pending | Confirmed | Completed | Cancelled`), `paymentStatus` (`Paid | Unpaid`), `consultationProgress` (`Pending | In-Progress | Completed`), and `attendance` (`Not Marked | Present | Absent`).
+- `POST /api/appointments` — Patient-only; supports `Idempotency-Key` deduplication (`409 IDEMPOTENCY_CONFLICT` on slot mismatch), expires stale unpaid holds safely (compare-and-set by `appointmentId`), atomically reserves the slot for 10 minutes inside per-doctor concurrency lock + partial unique DB index (`409 SLOT_ALREADY_BOOKED` / `SLOT_ON_HOLD`), and derives patient/doctor/clinic/fee authoritatively on the server.
+- `GET /api/appointments` — Patient-scoped paginated list with `group`, `search`, `status`, `paymentStatus`, `mode`, `dateFrom`, `dateTo`, `sort`, and top-level `counts`.
+- `GET /api/appointments/:appointmentId` — Owner-verified restoration with lazy expiry reconciliation and fresh `serverTime`.
+- `PATCH /api/appointments/:appointmentId/cancel` — Cancels eligible `Pending` + `Unpaid` reservation and releases the slot (`409` if already paid/confirmed/completed).
+- `GET /api/appointments/:appointmentId/meeting` — Shared assigned patient/doctor online consultation room access returning `https://` URL within the join window.
+
+### Operator Clinical Workspace (`/api/operator/appointments*`)
+- `GET /api/operator/appointments` & `GET /api/operator/appointments/summary?date=YYYY-MM-DD` — Approved operator queue (privacy-minimized: omits `symptoms`/`medicalHistory`/`clinicalNotes`) and full-day `Asia/Dhaka` summary.
+- `GET /api/operator/appointments/:appointmentId` — Owner-verified dossier with symptoms, history, `previousVisits`, `version`, and fine-grained `permissions`.
+- `PATCH /api/operator/appointments/:appointmentId/attendance` & `/progress` — Optimistic `version` checking (`409 VERSION_CONFLICT`), strict `Pending -> In-Progress -> Completed` transitions (completing atomically sets `appointmentStatus = "Completed"`).
+- `PUT /api/operator/appointments/:appointmentId/prescription/draft` & `POST /api/operator/appointments/:appointmentId/prescription` — Draft and single-issue digital prescriptions (`409 PRESCRIPTION_ALREADY_ISSUED`); patients cannot view drafts (`404`).
+- `GET /api/appointments/:appointmentId/prescription` & `/prescription/download` — Shared patient/doctor view and authenticated PDFKit binary download (`application/pdf`, `nosniff`, `private, no-store`).
+- `POST /api/operator/appointments/:appointmentId/notes`, `POST /notes/attachments`, `DELETE /notes/:noteId`, `GET /api/appointments/:appointmentId/notes`, `GET /notes/:noteId/download` — Private disk storage (`PRIVATE_UPLOAD_DIR`, never ImgBB) with strict `doctor_draft` vs `patient_visible` isolation.
+
+### Admin Global Appointment Monitoring (`/api/admin/appointments*`)
+- `GET /api/admin/appointments` & `GET /api/admin/appointments/:appointmentId` — Paginated monitoring with `summary` and lifecycle `timeline`, strictly stripping private clinical symptoms, medical history, notes, and meeting links.
+
+---
+
+## 10. Planned Server Modules (Steps 07–10)
+
 - **Step 07:** `/api/payments*`, `/api/admin/transactions*`
 - **Step 08:** `/api/analytics/operator` (`$match`, `$group`, `$project`), `/api/analytics/patient`, `/api/admin/analytics`
 - **Step 09:** `/api/ai/chat`, `/api/saved-specialists*`, `/api/appointments/:id/review`, `/api/contact`, `/api/admin/tickets*`

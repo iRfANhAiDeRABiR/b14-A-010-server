@@ -8,7 +8,7 @@ Backend REST API for **CareSync — Next-Gen Telehealth & Specialist Care Bookin
 
 This repository provides the Express API backend powering CareSync's role-based healthcare ecosystem (`patient`, `operator` doctor/clinic, `admin`), designed for exact compatibility with the Next.js App Router frontend.
 
-### Current Implementation Status (Server Step 05 of 10)
+### Current Implementation Status (Server Step 06 of 10 — Commits 06–07)
 
 - **Step 01 (Foundation):** Strict ESM TypeScript (`NodeNext` -> `dist/`), Zod env validation, MongoDB Atlas connection manager, Helmet security headers, exact-origin credentialed CORS, cookie parser, baseline rate limiter, PII-redacting logger, centralized error handling, Zod request validation, server pagination utilities, graceful shutdown, and health endpoints.
 - **Step 02 (Authentication & Authorization):**
@@ -33,8 +33,12 @@ This repository provides the Express API backend powering CareSync's role-based 
   - Asia/Dhaka (`UTC+06:00`) date/time parser & UTC ISO-8601 storage (`src/utils/dhakaTime.ts`)
   - Approved-operator schedule CRUD (`/api/slots`, `/api/slots/summary`, `/api/slots/:slotId`) with server-derived doctor/clinic identity, per-doctor atomic concurrency lock + MongoDB transaction wrapper, exact duplicate (`409 SLOT_ALREADY_EXISTS`) and cross-mode overlap (`409 SLOT_OVERLAP`) rejection, adjacent back-to-back support, and booked/held edit/delete guards
   - Public doctor availability endpoints (`GET /api/doctors/:doctorId/availability`, `/:slotId`, `/availability-summary`)
+- **Step 06 (Appointment Booking & Consultation Management — Commits 06–07):**
+  - Mongoose `Appointment` (`appointments`), `Prescription` (`prescriptions`), and `ConsultationNoteAttachment` (`consultation_note_attachments`) models with partial unique active-slot and patient-scoped `Idempotency-Key` indexes
+  - Patient reservation booking (`POST /api/appointments`), atomic 10-minute slot holds, lazy compare-and-set expiry cleanup, cancellation & slot release (`PATCH /api/appointments/:id/cancel`), patient list with segmented `counts`, online meeting room access, and privacy-stripped Admin Appointment Monitoring (`/api/admin/appointments*`)
+  - Operator patient queue & day summary (`/api/operator/appointments*`), optimistic-versioned attendance and consultation progress transitions (`Pending -> In-Progress -> Completed`), single-issue digital prescriptions with PDFKit binary downloads (`/api/appointments/:id/prescription/download`), and private-storage consultation notes & attachments with `doctor_draft` / `patient_visible` isolation
 
-> Appointment booking, SSLCommerz payments, analytics aggregations, and Gemini AI endpoints are **planned for Server Steps 06–10**.
+> SSLCommerz payments & PDF receipts, analytics aggregations, and Gemini AI endpoints are **planned for Server Steps 07–10**.
 
 ---
 
@@ -120,41 +124,44 @@ Local API server URL: **http://localhost:5000**
 
 ## Available API Endpoints
 
-| Method                  | Endpoint                                             | Access                     | Description                                                |
-| ----------------------- | ---------------------------------------------------- | -------------------------- | ---------------------------------------------------------- |
-| `GET`                   | `/`                                                  | Public                     | Service identity and version                               |
-| `GET`                   | `/api/health`                                        | Public                     | Process liveness and live ISO timestamp                    |
-| `GET`                   | `/api/health/ready`                                  | Public                     | Database readiness status (`200` / `503`)                  |
-| `POST`                  | `/api/auth/register`                                 | Public (Rate-limited)      | Register `patient` or `operator` and set session cookie    |
-| `POST`                  | `/api/auth/login`                                    | Public (Rate-limited)      | Verify credentials and set HttpOnly session cookie         |
-| `POST`                  | `/api/auth/google`                                   | Public (Rate-limited)      | Verify Google ID token (`google-auth-library`) & sign in   |
-| `GET`                   | `/api/auth/me`                                       | Protected (`authenticate`) | Restore authenticated user from verified cookie & DB       |
-| `POST`                  | `/api/auth/logout`                                   | Cookie + CSRF Guard        | Revoke active session (`tokenVersion`) & clear cookie      |
-| `GET`                   | `/api/profile`                                       | Protected (`authenticate`) | Retrieve authenticated user profile                        |
-| `PATCH`                 | `/api/profile`                                       | Protected (`authenticate`) | Update allowlisted profile fields (`name`, `phone`, `bio`) |
-| `POST`                  | `/api/profile/avatar`                                | Protected (`authenticate`) | Validate & proxy avatar image upload to ImgBB              |
-| `GET`                   | `/api/operator/profile`                              | Protected (`operator`)     | Fetch submitted professional profile (`404` if none)       |
-| `POST`                  | `/api/operator/documents`                            | Protected (`operator`)     | Upload private verification credential (PDF/JPEG/PNG)      |
-| `PUT`                   | `/api/operator/profile`                              | Protected (`operator`)     | Submit or resubmit doctor verification application         |
-| `GET`                   | `/api/admin/users`                                   | Protected (`admin`)        | Paginated user directory with filters & summary counts     |
-| `GET`                   | `/api/admin/users/:userId`                           | Protected (`admin`)        | Inspect user details & linked professional summary         |
-| `PATCH`                 | `/api/admin/users/:userId/role`                      | Protected (`admin`)        | Update user role with last-admin guard & session bump      |
-| `PATCH`                 | `/api/admin/users/:userId/status`                    | Protected (`admin`)        | Suspend (with reason) or reactivate user account           |
-| `GET`                   | `/api/admin/doctors`                                 | Protected (`admin`)        | Paginated doctor applications with filters & summary       |
-| `GET`                   | `/api/admin/doctors/:doctorId`                       | Protected (`admin`)        | Full doctor application dossier & credential metadata      |
-| `GET`                   | `/api/admin/doctors/:doctorId/documents/:documentId` | Protected (`admin`)        | Stream private verification document safely (`nosniff`)    |
-| `PATCH`                 | `/api/admin/doctors/:doctorId/approve`               | Protected (`admin`)        | Approve doctor application (`reviewedChecklist: true`)     |
-| `PATCH`                 | `/api/admin/doctors/:doctorId/reject`                | Protected (`admin`)        | Reject doctor application with mandatory feedback reason   |
-| `PATCH`                 | `/api/admin/doctors/:doctorId/verify`                | Protected (`admin`)        | Grant or revoke specialist verification badge              |
-| `GET`                   | `/api/home`                                          | Public                     | Aggregated homepage metrics, featured doctors & depts      |
-| `GET`                   | `/api/departments`                                   | Public                     | Active medical departments with live specialist counts     |
-| `GET/POST/PATCH/DELETE` | `/api/admin/departments*`                            | Protected (`admin`)        | Manage medical departments with in-use delete protection   |
-| `GET`                   | `/api/clinics` & `/api/clinics/:clinicId`            | Public                     | Filtered paginated clinics directory & clinic details      |
-| `GET`                   | `/api/doctors`                                       | Public                     | Compound filtered, sorted, paginated specialists (Ch. 4)   |
-| `GET`                   | `/api/doctors/{featured,suggestions,locations}`      | Public                     | Featured doctors, search autocomplete & active cities      |
-| `GET`                   | `/api/doctors/:doctorId` & `/:doctorId/related`      | Public                     | Public specialist profile & related department doctors     |
-| `GET`                   | `/api/doctors/:doctorId/availability*`               | Public                     | Daily slots, single slot & monthly availability summary    |
-| `GET/POST/PATCH/DELETE` | `/api/slots` & `/api/slots/{summary,:slotId}`        | Protected (`approved op`)  | Doctor schedule CRUD with atomic overlap prevention (Ch.2) |
+| Method                   | Endpoint                                             | Access                       | Description                                                 |
+| ------------------------ | ---------------------------------------------------- | ---------------------------- | ----------------------------------------------------------- |
+| `GET`                    | `/`                                                  | Public                       | Service identity and version                                |
+| `GET`                    | `/api/health`                                        | Public                       | Process liveness and live ISO timestamp                     |
+| `GET`                    | `/api/health/ready`                                  | Public                       | Database readiness status (`200` / `503`)                   |
+| `POST`                   | `/api/auth/register`                                 | Public (Rate-limited)        | Register `patient` or `operator` and set session cookie     |
+| `POST`                   | `/api/auth/login`                                    | Public (Rate-limited)        | Verify credentials and set HttpOnly session cookie          |
+| `POST`                   | `/api/auth/google`                                   | Public (Rate-limited)        | Verify Google ID token (`google-auth-library`) & sign in    |
+| `GET`                    | `/api/auth/me`                                       | Protected (`authenticate`)   | Restore authenticated user from verified cookie & DB        |
+| `POST`                   | `/api/auth/logout`                                   | Cookie + CSRF Guard          | Revoke active session (`tokenVersion`) & clear cookie       |
+| `GET`                    | `/api/profile`                                       | Protected (`authenticate`)   | Retrieve authenticated user profile                         |
+| `PATCH`                  | `/api/profile`                                       | Protected (`authenticate`)   | Update allowlisted profile fields (`name`, `phone`, `bio`)  |
+| `POST`                   | `/api/profile/avatar`                                | Protected (`authenticate`)   | Validate & proxy avatar image upload to ImgBB               |
+| `GET`                    | `/api/operator/profile`                              | Protected (`operator`)       | Fetch submitted professional profile (`404` if none)        |
+| `POST`                   | `/api/operator/documents`                            | Protected (`operator`)       | Upload private verification credential (PDF/JPEG/PNG)       |
+| `PUT`                    | `/api/operator/profile`                              | Protected (`operator`)       | Submit or resubmit doctor verification application          |
+| `GET`                    | `/api/admin/users`                                   | Protected (`admin`)          | Paginated user directory with filters & summary counts      |
+| `GET`                    | `/api/admin/users/:userId`                           | Protected (`admin`)          | Inspect user details & linked professional summary          |
+| `PATCH`                  | `/api/admin/users/:userId/role`                      | Protected (`admin`)          | Update user role with last-admin guard & session bump       |
+| `PATCH`                  | `/api/admin/users/:userId/status`                    | Protected (`admin`)          | Suspend (with reason) or reactivate user account            |
+| `GET`                    | `/api/admin/doctors`                                 | Protected (`admin`)          | Paginated doctor applications with filters & summary        |
+| `GET`                    | `/api/admin/doctors/:doctorId`                       | Protected (`admin`)          | Full doctor application dossier & credential metadata       |
+| `GET`                    | `/api/admin/doctors/:doctorId/documents/:documentId` | Protected (`admin`)          | Stream private verification document safely (`nosniff`)     |
+| `PATCH`                  | `/api/admin/doctors/:doctorId/approve`               | Protected (`admin`)          | Approve doctor application (`reviewedChecklist: true`)      |
+| `PATCH`                  | `/api/admin/doctors/:doctorId/reject`                | Protected (`admin`)          | Reject doctor application with mandatory feedback reason    |
+| `PATCH`                  | `/api/admin/doctors/:doctorId/verify`                | Protected (`admin`)          | Grant or revoke specialist verification badge               |
+| `GET`                    | `/api/home`                                          | Public                       | Aggregated homepage metrics, featured doctors & depts       |
+| `GET`                    | `/api/departments`                                   | Public                       | Active medical departments with live specialist counts      |
+| `GET/POST/PATCH/DELETE`  | `/api/admin/departments*`                            | Protected (`admin`)          | Manage medical departments with in-use delete protection    |
+| `GET`                    | `/api/clinics` & `/api/clinics/:clinicId`            | Public                       | Filtered paginated clinics directory & clinic details       |
+| `GET`                    | `/api/doctors`                                       | Public                       | Compound filtered, sorted, paginated specialists (Ch. 4)    |
+| `GET`                    | `/api/doctors/{featured,suggestions,locations}`      | Public                       | Featured doctors, search autocomplete & active cities       |
+| `GET`                    | `/api/doctors/:doctorId` & `/:doctorId/related`      | Public                       | Public specialist profile & related department doctors      |
+| `GET`                    | `/api/doctors/:doctorId/availability*`               | Public                       | Daily slots, single slot & monthly availability summary     |
+| `GET/POST/PATCH/DELETE`  | `/api/slots` & `/api/slots/{summary,:slotId}`        | Protected (`approved op`)    | Doctor schedule CRUD with atomic overlap prevention (Ch.2)  |
+| `GET/POST/PATCH`         | `/api/appointments*`                                 | Protected (`patient`/shared) | Atomic booking, cancellation, meeting, prescription & notes |
+| `GET/PATCH/POST/PUT/DEL` | `/api/operator/appointments*`                        | Protected (`approved op`)    | Patient queue, attendance, progress, Rx & private notes     |
+| `GET`                    | `/api/admin/appointments*`                           | Protected (`admin`)          | Privacy-safe global appointment monitoring & timelines      |
 
 See **[docs/API_CONTRACT.md](docs/API_CONTRACT.md)** for validation schemas, cookie rules, CSRF design, and upcoming modules.
 

@@ -20,3 +20,11 @@ export const credentialDocumentUploadMiddleware: RequestHandler = multer({
     files: 1,
   },
 }).single('document');
+
+export const consultationAttachmentUploadMiddleware: RequestHandler = multer({
+  storage: memoryStorage,
+  limits: {
+    fileSize: UPLOAD_LIMITS.CREDENTIAL_DOCUMENT_MAX_BYTES,
+    files: 1,
+  },
+}).single('file');
