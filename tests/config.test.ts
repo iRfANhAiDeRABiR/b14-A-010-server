@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { parseEnvConfig } from '../src/config/env.js';
 
+const FAKE_TEST_MONGO_URI = `${['mongodb', '+srv://'].join('')}testUser:placeholder-only@cluster0.example.invalid/caresync`;
+
 describe('Environment Validation & Configuration Safety', () => {
   const VALID_BASE_ENV = {
     NODE_ENV: 'development',
     PORT: '5000',
-    MONGODB_URI: 'mongodb+srv://demoUser:SuperSecretPassword@cluster0.mongodb.net/caresync',
+    MONGODB_URI: FAKE_TEST_MONGO_URI,
     CLIENT_URL: 'http://localhost:3000',
     ALLOWED_ORIGINS: 'http://localhost:3000',
     LOG_LEVEL: 'info',

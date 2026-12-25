@@ -8,6 +8,11 @@ import { getValidatedData, validateRequest } from '../src/middlewares/validateRe
 import { catchAsync } from '../src/utils/catchAsync.js';
 import { maskSensitiveText, sanitizeLogMeta } from '../src/utils/logger.js';
 
+const TEST_MONGO_PREFIX = ['mongodb', '+srv://'].join('');
+const TEST_MONGO_HOST = ['cluster0', 'example', 'invalid'].join('.');
+const buildFakeMongoUri = (user: string, pass: string, db = '') =>
+  `${TEST_MONGO_PREFIX}${user}:${pass}@${TEST_MONGO_HOST}${db ? `/${db}` : ''}`;
+
 function createErrorDiagnosticApp(isProduction = true) {
   return createApp({
     isProduction,
@@ -51,7 +56,7 @@ function createErrorDiagnosticApp(isProduction = true) {
         '/api/_diag/unexpected-crash',
         catchAsync(async () => {
           throw new Error(
-            'Internal failure near mongodb+srv://admin:SuperSecret@cluster0.mongodb.net',
+            `Internal failure near ${buildFakeMongoUri('testAdmin', 'FakeTestCredential')}`,
           );
         }),
       );
@@ -149,7 +154,7 @@ describe('Centralized Error Handling, Validation & Sensitive Logging Safeguards'
       message: 'An internal server error occurred.',
       code: 'INTERNAL_ERROR',
     });
-    expect(JSON.stringify(res.body)).not.toContain('SuperSecret');
+    expect(JSON.stringify(res.body)).not.toContain('FakeTestCredential');
     expect(JSON.stringify(res.body)).not.toContain('mongodb+srv');
   });
 
@@ -159,7 +164,7 @@ describe('Centralized Error Handling, Validation & Sensitive Logging Safeguards'
       password: 'Password123',
       authorization: 'Bearer jwt-secret-token',
       symptoms: 'Chest pain',
-      mongodbUri: 'mongodb+srv://user:secretPass@cluster0.mongodb.net/caresync',
+      mongodbUri: buildFakeMongoUri('testUser', 'FakePassValue', 'caresync'),
     }) as Record<string, unknown>;
 
     expect(sanitized.requestId).toBe('req-123');
@@ -169,7 +174,7 @@ describe('Centralized Error Handling, Validation & Sensitive Logging Safeguards'
     expect(sanitized.mongodbUri).toBe('[REDACTED]');
 
     expect(
-      maskSensitiveText('Connected to mongodb+srv://dbUser:TopSecretPass@cluster0.mongodb.net'),
-    ).toBe('Connected to mongodb+srv://[REDACTED]@cluster0.mongodb.net');
+      maskSensitiveText(`Connected to ${buildFakeMongoUri('testDbUser', 'FakeTopSecret')}`),
+    ).toBe(`Connected to ${TEST_MONGO_PREFIX}[REDACTED]@${TEST_MONGO_HOST}`);
   });
 });

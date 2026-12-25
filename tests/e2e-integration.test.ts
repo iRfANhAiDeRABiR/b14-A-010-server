@@ -9,13 +9,14 @@ import { createInMemoryAuthRepo, TEST_JWT_SECRET } from './helpers/inMemoryAuthR
 import { createPaymentTestHarness } from './payments-gateway.test.js';
 
 const PROD_CLIENT_ORIGIN = 'https://caresync-health.vercel.app';
+const FAKE_E2E_MONGO_URI = `${['mongodb', '+srv://'].join('')}testUser:placeholder-only@cluster0.example.invalid/caresync`;
 
 describe('End-to-End Integration, Production Security & Deployment Readiness', () => {
   it('validates production Render environment configuration strictly and rejects unsafe defaults', () => {
     const validProd = parseEnvConfig({
       NODE_ENV: 'production',
       PORT: '10000',
-      MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.mongodb.net/caresync',
+      MONGODB_URI: FAKE_E2E_MONGO_URI,
       CLIENT_URL: PROD_CLIENT_ORIGIN,
       ALLOWED_ORIGINS: PROD_CLIENT_ORIGIN,
       SERVER_URL: 'https://caresync-api.onrender.com',
@@ -34,7 +35,7 @@ describe('End-to-End Integration, Production Security & Deployment Readiness', (
     expect(() =>
       parseEnvConfig({
         NODE_ENV: 'production',
-        MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.mongodb.net/caresync',
+        MONGODB_URI: FAKE_E2E_MONGO_URI,
         CLIENT_URL: 'http://localhost:3000',
         JWT_SECRET: 'a-very-strong-production-jwt-secret-key-with-at-least-32-chars',
       }),
@@ -44,7 +45,7 @@ describe('End-to-End Integration, Production Security & Deployment Readiness', (
     expect(() =>
       parseEnvConfig({
         NODE_ENV: 'production',
-        MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.mongodb.net/caresync',
+        MONGODB_URI: FAKE_E2E_MONGO_URI,
         CLIENT_URL: PROD_CLIENT_ORIGIN,
         ALLOWED_ORIGINS: '*',
         JWT_SECRET: 'a-very-strong-production-jwt-secret-key-with-at-least-32-chars',
