@@ -83,6 +83,21 @@ export const AUTH_DEFAULTS = {
 export const AUTH_PROVIDERS = ['local', 'google'] as const;
 export type AuthProviderType = (typeof AUTH_PROVIDERS)[number];
 
+export const UPLOAD_LIMITS = {
+  AVATAR_MAX_BYTES: 5 * 1024 * 1024,
+  CREDENTIAL_DOCUMENT_MAX_BYTES: 10 * 1024 * 1024,
+  AVATAR_ALLOWED_MIME_TYPES: ['image/jpeg', 'image/png', 'image/webp'] as const,
+  CREDENTIAL_ALLOWED_MIME_TYPES: ['application/pdf', 'image/jpeg', 'image/png'] as const,
+} as const;
+
+export const VERIFICATION_DOCUMENT_CATEGORIES = [
+  'medical_license',
+  'professional_certificate',
+  'degree_certificate',
+  'other_credential',
+] as const;
+export type VerificationDocumentCategory = (typeof VERIFICATION_DOCUMENT_CATEGORIES)[number];
+
 export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
@@ -98,6 +113,11 @@ export const ERROR_CODES = {
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   DUPLICATE_RESOURCE: 'DUPLICATE_RESOURCE',
   EMAIL_ALREADY_EXISTS: 'EMAIL_ALREADY_EXISTS',
+  REGISTRATION_NUMBER_EXISTS: 'REGISTRATION_NUMBER_EXISTS',
+  LAST_ADMIN_PROTECTED: 'LAST_ADMIN_PROTECTED',
+  SELF_MODERATION_FORBIDDEN: 'SELF_MODERATION_FORBIDDEN',
+  INVALID_STATE_TRANSITION: 'INVALID_STATE_TRANSITION',
+  UNSUPPORTED_DOCUMENT_TYPE: 'UNSUPPORTED_DOCUMENT_TYPE',
   SLOT_CONFLICT: 'SLOT_CONFLICT',
   INVALID_IDENTIFIER: 'INVALID_IDENTIFIER',
   INVALID_JSON: 'INVALID_JSON',

@@ -1,6 +1,6 @@
 import type { VerificationStatus } from '../../constants/app.constants.js';
 import { ACCOUNT_STATUS, DOCTOR_APPLICATION_STATUS, USER_ROLE } from './user.constants.js';
-import type { IUser, SafeUserDto } from './user.interface.js';
+import type { IUser, SafeUserDto, UserProfileDto } from './user.interface.js';
 
 function resolveOperatorVerificationStatus(user: {
   role: IUser['role'];
@@ -78,5 +78,19 @@ export function serializeSafeUser(user: SerializableUserInput): SafeUserDto {
     ...(verificationStatus ? { verificationStatus } : {}),
     createdAt,
     updatedAt,
+  };
+}
+
+type SerializableProfileInput = SerializableUserInput & {
+  phone?: string | null;
+  bio?: string | null;
+};
+
+export function serializeUserProfile(user: SerializableProfileInput): UserProfileDto {
+  const base = serializeSafeUser(user);
+  return {
+    ...base,
+    phone: typeof user.phone === 'string' ? user.phone : '',
+    bio: typeof user.bio === 'string' ? user.bio : '',
   };
 }

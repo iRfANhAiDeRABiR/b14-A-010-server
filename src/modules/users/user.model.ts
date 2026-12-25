@@ -58,7 +58,7 @@ const userSchema = new Schema<IUser>(
       type: String,
       trim: true,
       default: null,
-      maxlength: [500, 'Bio must not exceed 500 characters.'],
+      maxlength: [800, 'Bio must not exceed 800 characters.'],
     },
     role: {
       type: String,
@@ -71,6 +71,12 @@ const userSchema = new Schema<IUser>(
       enum: ACCOUNT_STATUSES,
       default: ACCOUNT_STATUS.ACTIVE,
       required: true,
+    },
+    suspensionReason: {
+      type: String,
+      trim: true,
+      default: null,
+      maxlength: [1000, 'Suspension reason must not exceed 1000 characters.'],
     },
     authProvider: {
       type: String,

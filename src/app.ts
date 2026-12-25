@@ -10,8 +10,11 @@ import { createCsrfProtectionMiddleware } from './middlewares/csrfProtection.js'
 import { createErrorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFound.js';
 import { requestLogger } from './middlewares/requestLogger.js';
+import type { AdminRouterOptions } from './modules/admin/admin.route.js';
 import type { AuthRouterOptions } from './modules/auth/auth.route.js';
 import { rootHealthController } from './modules/health/health.controller.js';
+import type { OperatorRouterOptions } from './modules/operator/operator.route.js';
+import type { ProfileRouterOptions } from './modules/profile/profile.route.js';
 import { createApiRouter } from './routes/index.js';
 
 export interface AppFactoryOptions {
@@ -26,6 +29,9 @@ export interface AppFactoryOptions {
   jsonBodyLimit?: string;
   checkDatabaseReadiness?: () => DatabaseReadinessState;
   authRouterOptions?: AuthRouterOptions;
+  profileRouterOptions?: ProfileRouterOptions;
+  operatorRouterOptions?: OperatorRouterOptions;
+  adminRouterOptions?: AdminRouterOptions;
   registerDiagnosticRoutes?: (app: Express) => void;
 }
 
@@ -76,6 +82,9 @@ export function createApp(options: AppFactoryOptions = {}): Express {
     createApiRouter({
       checkDatabaseReadiness: options.checkDatabaseReadiness,
       authRouterOptions: options.authRouterOptions,
+      profileRouterOptions: options.profileRouterOptions,
+      operatorRouterOptions: options.operatorRouterOptions,
+      adminRouterOptions: options.adminRouterOptions,
     }),
   );
 

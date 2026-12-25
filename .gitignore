@@ -22,6 +22,7 @@ logs/
 tmp/
 temp/
 uploads/
+storage/
 
 # OS & keys
 .DS_Store

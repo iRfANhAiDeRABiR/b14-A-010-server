@@ -15,7 +15,10 @@ import {
 describe('Role Authorization, Stale Permissions & Approved Operator Guards', () => {
   async function setupAuthorizationApp() {
     const { repo, users } = createInMemoryAuthRepo();
-    const requireApproved = createRequireApprovedOperatorMiddleware();
+    const requireApproved = createRequireApprovedOperatorMiddleware({
+      isOperatorApprovedInDb: async (userId) =>
+        users.get(userId)?.professionalApplicationStatus === 'approved',
+    });
 
     const patient = await repo.createUser({
       name: 'Patient User',

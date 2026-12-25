@@ -2,6 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { ERROR_CODES } from '../constants/app.constants.js';
 import { AppError } from '../errors/AppError.js';
+import { DoctorProfile } from '../modules/operator/operator.model.js';
 import {
   ACCOUNT_STATUS,
   DOCTOR_APPLICATION_STATUS,
@@ -10,10 +11,16 @@ import {
 
 export interface OperatorApprovalDependencies {
   /**
-   * Authoritative Step 03 integration hook for checking DoctorProfile / Application records.
-   * When omitted in Step 02, falls back cleanly to the DB user's application status.
+   * Authoritative DoctorProfile application check (wired to MongoDB DoctorProfile by default).
    */
   isOperatorApprovedInDb?: (userId: string) => Promise<boolean>;
+}
+
+async function defaultCheckDoctorProfileApproved(userId: string): Promise<boolean> {
+  const profile = await DoctorProfile.findOne({ userId })
+    .select('applicationStatus')
+    .lean<{ applicationStatus: string } | null>();
+  return profile?.applicationStatus === DOCTOR_APPLICATION_STATUS.APPROVED;
 }
 
 export function createRequireApprovedOperatorMiddleware(
@@ -43,7 +50,8 @@ export function createRequireApprovedOperatorMiddleware(
 
       const isApproved = deps.isOperatorApprovedInDb
         ? await deps.isOperatorApprovedInDb(req.user.id)
-        : req.user.professionalApplicationStatus === DOCTOR_APPLICATION_STATUS.APPROVED;
+        : req.user.professionalApplicationStatus === DOCTOR_APPLICATION_STATUS.APPROVED &&
+          (await defaultCheckDoctorProfileApproved(req.user.id));
 
       if (!isApproved) {
         throw new AppError(

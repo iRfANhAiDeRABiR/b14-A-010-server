@@ -83,6 +83,31 @@ export function normalizeError(
   }
 
   if (isObject(err)) {
+    // Multer multipart upload errors
+    if (err.name === 'MulterError') {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return {
+          statusCode: 413,
+          isOperational: true,
+          body: {
+            success: false,
+            message: 'Uploaded file exceeds the maximum allowed size limit.',
+            code: ERROR_CODES.PAYLOAD_TOO_LARGE,
+          },
+        };
+      }
+
+      return {
+        statusCode: 400,
+        isOperational: true,
+        body: {
+          success: false,
+          message: 'Invalid file upload request. Please verify the file field and format.',
+          code: ERROR_CODES.VALIDATION_ERROR,
+        },
+      };
+    }
+
     // Express / body-parser oversized request body
     if (err.type === 'entity.too.large' || err.statusCode === 413 || err.status === 413) {
       return {

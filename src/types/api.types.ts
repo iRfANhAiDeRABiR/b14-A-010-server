@@ -5,11 +5,12 @@ export interface ApiFieldError {
   message: string;
 }
 
-export interface ApiResponse<T> {
+export interface ApiResponse<T, TSummary = unknown> {
   success: boolean;
   message: string;
   data: T;
   meta?: PaginationMeta;
+  summary?: TSummary;
 }
 
 export interface ApiErrorResponse {

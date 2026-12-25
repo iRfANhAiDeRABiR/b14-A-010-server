@@ -27,6 +27,8 @@ export interface ServerEnvConfig {
   authCookieMaxAgeDays: number;
   authCookieSameSite: CookieSameSitePolicy;
   googleClientId: string;
+  imgbbApiKey: string;
+  privateUploadDir: string;
 }
 
 function isValidHttpUrl(value: string): boolean {
@@ -187,6 +189,16 @@ const rawEnvSchema = z.object({
     .trim()
     .optional()
     .transform((val) => val ?? ''),
+  IMGBB_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => val ?? ''),
+  PRIVATE_UPLOAD_DIR: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : 'storage/private-credentials')),
 });
 
 export function parseEnvConfig(rawEnv: Record<string, string | undefined>): ServerEnvConfig {
@@ -241,6 +253,8 @@ export function parseEnvConfig(rawEnv: Record<string, string | undefined>): Serv
     authCookieMaxAgeDays: data.AUTH_COOKIE_MAX_AGE_DAYS,
     authCookieSameSite: data.AUTH_COOKIE_SAMESITE,
     googleClientId: data.GOOGLE_CLIENT_ID,
+    imgbbApiKey: data.IMGBB_API_KEY,
+    privateUploadDir: data.PRIVATE_UPLOAD_DIR,
   };
 }
 

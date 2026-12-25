@@ -20,6 +20,7 @@ export interface IUser {
   bio?: string | null;
   role: UserRole;
   accountStatus: AccountStatus;
+  suspensionReason?: string | null;
   authProvider: AuthProviderType;
   googleId?: string | null;
   isEmailVerified: boolean;
@@ -44,4 +45,9 @@ export interface SafeUserDto {
   verificationStatus?: VerificationStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UserProfileDto extends SafeUserDto {
+  phone: string;
+  bio: string;
 }
