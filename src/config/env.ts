@@ -32,6 +32,8 @@ export interface ServerEnvConfig {
   sslcommerzStoreId: string;
   sslcommerzStorePassword: string;
   sslcommerzIsLive: boolean;
+  geminiApiKey: string;
+  geminiModel: string;
 }
 
 function isValidHttpUrl(value: string): boolean {
@@ -208,6 +210,16 @@ const rawEnvSchema = z.object({
   SSLC_STORE_PASSWORD: z.string().trim().optional(),
   SSLCOMMERZ_IS_LIVE: z.string().trim().optional(),
   SSLC_SANDBOX: z.string().trim().optional(),
+  GEMINI_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => val ?? ''),
+  GEMINI_MODEL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : 'gemini-2.5-flash')),
 });
 
 export function parseEnvConfig(rawEnv: Record<string, string | undefined>): ServerEnvConfig {
@@ -269,6 +281,8 @@ export function parseEnvConfig(rawEnv: Record<string, string | undefined>): Serv
     sslcommerzIsLive:
       data.SSLCOMMERZ_IS_LIVE?.toLowerCase() === 'true' ||
       data.SSLC_SANDBOX?.toLowerCase() === 'false',
+    geminiApiKey: data.GEMINI_API_KEY,
+    geminiModel: data.GEMINI_MODEL,
   };
 }
 

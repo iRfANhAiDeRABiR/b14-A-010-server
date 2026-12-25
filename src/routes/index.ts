@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import type { DatabaseReadinessState } from '../config/database.js';
 import { createAdminRouter, type AdminRouterOptions } from '../modules/admin/admin.route.js';
+import { createAiRouter, type AiRouterOptions } from '../modules/ai/ai.route.js';
 import {
   createAnalyticsRouter,
   type AnalyticsRouterOptions,
@@ -31,7 +32,15 @@ import {
   createProfileRouter,
   type ProfileRouterOptions,
 } from '../modules/profile/profile.route.js';
+import {
+  createSavedSpecialistRouter,
+  type SavedSpecialistRouterOptions,
+} from '../modules/savedSpecialists/savedSpecialist.route.js';
 import { createSlotRouter, type SlotRouterOptions } from '../modules/slots/slot.route.js';
+import {
+  createContactRouter,
+  type ContactRouterOptions,
+} from '../modules/support/support.route.js';
 
 export interface ApiRouterOptions {
   checkDatabaseReadiness?: () => DatabaseReadinessState;
@@ -47,6 +56,9 @@ export interface ApiRouterOptions {
   appointmentRouterOptions?: AppointmentRouterOptions;
   paymentRouterOptions?: PaymentRouterOptions;
   analyticsRouterOptions?: AnalyticsRouterOptions;
+  aiRouterOptions?: AiRouterOptions;
+  savedSpecialistRouterOptions?: SavedSpecialistRouterOptions;
+  contactRouterOptions?: ContactRouterOptions;
 }
 
 export function createApiRouter(options: ApiRouterOptions = {}): Router {
@@ -69,9 +81,12 @@ export function createApiRouter(options: ApiRouterOptions = {}): Router {
   apiRouter.use('/appointments', createAppointmentRouter(options.appointmentRouterOptions));
   apiRouter.use('/payments', createPaymentRouter(options.paymentRouterOptions));
   apiRouter.use('/analytics', createAnalyticsRouter(options.analyticsRouterOptions));
-
-  // Future domain modules will be mounted here in Server Step 09:
-  // /contact, /saved-specialists, /ai
+  apiRouter.use('/ai', createAiRouter(options.aiRouterOptions));
+  apiRouter.use(
+    '/saved-specialists',
+    createSavedSpecialistRouter(options.savedSpecialistRouterOptions),
+  );
+  apiRouter.use('/contact', createContactRouter(options.contactRouterOptions));
 
   return apiRouter;
 }

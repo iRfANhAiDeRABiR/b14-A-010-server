@@ -8,7 +8,7 @@ Backend REST API for **CareSync — Next-Gen Telehealth & Specialist Care Bookin
 
 This repository provides the Express API backend powering CareSync's role-based healthcare ecosystem (`patient`, `operator` doctor/clinic, `admin`), designed for exact compatibility with the Next.js App Router frontend.
 
-### Current Implementation Status (Server Step 08 of 10 — Commit 10)
+### Current Implementation Status (Server Step 09 of 10 — Commit 11)
 
 - **Step 01 (Foundation):** Strict ESM TypeScript (`NodeNext` -> `dist/`), Zod env validation, MongoDB Atlas connection manager, Helmet security headers, exact-origin credentialed CORS, cookie parser, baseline rate limiter, PII-redacting logger, centralized error handling, Zod request validation, server pagination utilities, graceful shutdown, and health endpoints.
 - **Step 02 (Authentication & Authorization):**
@@ -45,8 +45,13 @@ This repository provides the Express API backend powering CareSync's role-based 
   - Mongoose `Review` (`reviews`) model and focused MongoDB aggregation pipelines (`$match`, `$group`, `$sort`, `$project`) with `Asia/Dhaka` date-part bucketing
   - Operator earnings & feedback analytics (`GET /api/analytics/operator`) running 5 separate focused pipelines preventing revenue multiplication across joins, plus period-over-period comparisons
   - Patient dashboard overview (`GET /api/analytics/patient`) and Admin platform-wide BI analytics (`GET /api/admin/analytics`)
+- **Step 09 (Gemini AI Health Assistant, Saved Specialists, Patient Reviews & Support Tickets — Commit 11):**
+  - Patient-only **Google Gemini AI Health Assistant** (`POST /api/ai/chat`) using server-only `GEMINI_API_KEY` + `GEMINI_MODEL`, deterministic emergency red-flag override (999 / 16263, suppressing routine booking suggestions), and strict database grounding of recommended departments & verified doctors
+  - Patient **Saved Specialists / Wishlist** (`GET/PUT/DELETE /api/saved-specialists*`) with unique `{ patientId, doctorId }` index, idempotent mutations, and automatic omission of suspended doctors
+  - **Verified Patient Reviews** (`POST /api/appointments/:appointmentId/review`, `GET /api/doctors/:doctorId/reviews`) enforcing completed-only single submission per appointment, anonymized display names, automatic `DoctorProfile` rating recomputation, and public paginated distribution
+  - **Public Contact Form & Admin Support Tickets** (`POST /api/contact`, `/api/admin/tickets*`) with rate limiting, `Idempotency-Key` deduplication, minimal public ticket response, canonical status governance, and live cross-module wiring into `/api/home` and `/api/analytics/*`
 
-> Gemini AI assistant, saved specialists, patient reviews, and support tickets are **planned for Server Step 09** (followed by final deployment prep in Step 10).
+> Final end-to-end integration verification and Render deployment preparation are **planned for Server Step 10 (Commit 12)**.
 
 ---
 
@@ -128,7 +133,8 @@ Local API server URL: **http://localhost:5000**
 | `DEMO_SEED_ENABLED` / `DEMO_*`                      | Optional | `false`                       | Isolated non-production demo account seeding variables               |
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | Optional | `""`                          | Server-only SSLCommerz sandbox/live credentials (`503` if unset)     |
 | `SSLCOMMERZ_IS_LIVE`                                | Optional | `false`                       | `false` (`sandbox.sslcommerz.com`) \| `true` (`securepay...`)        |
-| `GEMINI_API_KEY`                                    | Planned  | —                             | Reserved for Step 09                                                 |
+| `GEMINI_API_KEY`                                    | Optional | `""`                          | Server-only Google Gemini API key (`503` if unset)                   |
+| `GEMINI_MODEL`                                      | Optional | `gemini-2.5-flash`            | Gemini model identifier for AI Health Assistant                      |
 
 ---
 
@@ -177,8 +183,12 @@ Local API server URL: **http://localhost:5000**
 | `GET`                    | `/api/admin/transactions*`                                | Protected (`admin`)              | Financial transaction ledger & verified revenue auditing     |
 | `GET`                    | `/api/analytics/{operator,patient}`                       | Protected (`operator`/`patient`) | MongoDB aggregation pipelines (`$match`/`$group`/`$project`) |
 | `GET`                    | `/api/admin/analytics`                                    | Protected (`admin`)              | Platform-wide revenue, booking, specialty & user analytics   |
-| `GET`                    | `/api/analytics/{operator,patient}`                       | Protected (`operator`/`patient`) | MongoDB aggregation pipelines (`$match`/`$group`/`$project`) |
-| `GET`                    | `/api/admin/analytics`                                    | Protected (`admin`)           | Platform-wide revenue, booking, specialty & user analytics  |
+| `POST`                   | `/api/ai/chat`                                            | Protected (`patient`)            | Gemini AI assistant with emergency override & DB grounding   |
+| `GET/PUT/DELETE`         | `/api/saved-specialists` & `/:doctorId`                   | Protected (`patient`)            | Idempotent patient saved specialists wishlist                |
+| `POST`                   | `/api/appointments/:appointmentId/review`                 | Protected (`patient`)            | Completed-only consultation review & doctor rating update    |
+| `GET`                    | `/api/doctors/:doctorId/reviews`                          | Public                           | Paginated doctor reviews with 1–5 star distribution summary  |
+| `POST`                   | `/api/contact`                                            | Public (Rate-limited)            | Guest/authenticated support ticket submission (`201`)        |
+| `GET/PATCH`              | `/api/admin/tickets` & `/:ticketId{/status}`              | Protected (`admin`)              | Support ticket monitoring, history & status management       |
 
 See **[docs/API_CONTRACT.md](docs/API_CONTRACT.md)** for validation schemas, cookie rules, CSRF design, and upcoming modules.
 

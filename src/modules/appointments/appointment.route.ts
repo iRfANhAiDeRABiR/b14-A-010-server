@@ -5,6 +5,9 @@ import { authorize } from '../../middlewares/authorize.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
 import { createConsultationController } from '../consultations/consultation.controller.js';
 import type { ConsultationServiceDependencies } from '../consultations/consultation.service.js';
+import { createReviewController } from '../reviews/review.controller.js';
+import type { ReviewServiceDependencies } from '../reviews/review.service.js';
+import { createReviewSchema } from '../reviews/review.validation.js';
 import { USER_ROLE } from '../users/user.constants.js';
 import { createAppointmentController } from './appointment.controller.js';
 import type { AppointmentServiceDependencies } from './appointment.service.js';
@@ -18,6 +21,7 @@ export interface AppointmentRouterOptions {
   authenticateMiddleware?: RequestHandler;
   serviceDeps?: AppointmentServiceDependencies;
   consultationServiceDeps?: ConsultationServiceDependencies;
+  reviewServiceDeps?: ReviewServiceDependencies;
 }
 
 export function createAppointmentRouter(options: AppointmentRouterOptions = {}): Router {
@@ -25,6 +29,7 @@ export function createAppointmentRouter(options: AppointmentRouterOptions = {}):
   const authMiddleware = options.authenticateMiddleware ?? defaultAuthenticate;
   const controller = createAppointmentController(options.serviceDeps);
   const consultationController = createConsultationController(options.consultationServiceDeps);
+  const reviewController = createReviewController(options.reviewServiceDeps);
 
   router.use(authMiddleware);
 
@@ -73,6 +78,12 @@ export function createAppointmentRouter(options: AppointmentRouterOptions = {}):
     '/:appointmentId/cancel',
     authorize(USER_ROLE.PATIENT),
     controller.cancelPatientAppointment,
+  );
+  router.post(
+    '/:appointmentId/review',
+    authorize(USER_ROLE.PATIENT),
+    validateRequest(createReviewSchema),
+    reviewController.submitReview,
   );
 
   return router;

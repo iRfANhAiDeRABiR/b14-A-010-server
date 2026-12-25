@@ -15,6 +15,8 @@ import {
 } from '../departments/department.route.js';
 import { createAdminTransactionRouter } from '../payments/payment.route.js';
 import type { PaymentHistoryServiceDependencies } from '../payments/paymentHistory.service.js';
+import { createAdminTicketRouter } from '../support/support.route.js';
+import type { SupportServiceDependencies } from '../support/support.service.js';
 import { USER_ROLE } from '../users/user.constants.js';
 import { createAdminController, type AdminControllerDependencies } from './admin.controller.js';
 import {
@@ -34,6 +36,7 @@ export interface AdminRouterOptions {
   appointmentRouterOptions?: AppointmentRouterOptions;
   transactionHistoryServiceDeps?: PaymentHistoryServiceDependencies;
   analyticsServiceDeps?: AnalyticsServiceDependencies;
+  ticketServiceDeps?: SupportServiceDependencies;
 }
 
 export function createAdminRouter(options: AdminRouterOptions = {}): Router {
@@ -98,6 +101,9 @@ export function createAdminRouter(options: AdminRouterOptions = {}): Router {
     '/analytics',
     createAdminAnalyticsRouter({ serviceDeps: options.analyticsServiceDeps }),
   );
+
+  // Support Ticket Governance
+  router.use('/tickets', createAdminTicketRouter({ serviceDeps: options.ticketServiceDeps }));
 
   return router;
 }

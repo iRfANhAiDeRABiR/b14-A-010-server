@@ -1,3 +1,6 @@
+import mongoose from 'mongoose';
+
+import { Appointment } from '../appointments/appointment.model.js';
 import type { PublicDepartmentDto } from '../departments/department.interface.js';
 import {
   createDepartmentService,
@@ -5,6 +8,7 @@ import {
 } from '../departments/department.service.js';
 import type { PublicDoctorDto } from '../doctors/doctor.interface.js';
 import { createDoctorService, type DoctorServiceDependencies } from '../doctors/doctor.service.js';
+import { Review } from '../reviews/review.model.js';
 
 export interface HomepageMetricsDto {
   completedConsultations: number;
@@ -45,16 +49,56 @@ export interface HomepageMetricsProvider {
 
 const defaultMetricsProvider: HomepageMetricsProvider = {
   async getCompletedConsultationsCount() {
-    // Wired to Appointment collection in Step 06
-    return 0;
+    if (mongoose.connection.readyState !== 1) return 0;
+    return Appointment.countDocuments({ appointmentStatus: 'Completed' });
   },
   async getPublicReviewStats() {
-    // Wired to Review collection in Step 09
-    return { ratingCount: 0, averageRating: null, satisfiedCount: 0 };
+    if (mongoose.connection.readyState !== 1) {
+      return { ratingCount: 0, averageRating: null, satisfiedCount: 0 };
+    }
+    const [stats] = await Review.aggregate<{
+      ratingCount: number;
+      averageRating: number;
+      satisfiedCount: number;
+    }>([
+      { $match: { isPublic: true } },
+      {
+        $group: {
+          _id: null,
+          ratingCount: { $sum: 1 },
+          averageRating: { $avg: '$rating' },
+          satisfiedCount: { $sum: { $cond: [{ $gte: ['$rating', 4] }, 1, 0] } },
+        },
+      },
+      { $project: { _id: 0, ratingCount: 1, averageRating: 1, satisfiedCount: 1 } },
+    ]);
+
+    return {
+      ratingCount: stats?.ratingCount ?? 0,
+      averageRating: stats?.ratingCount ? stats.averageRating : null,
+      satisfiedCount: stats?.satisfiedCount ?? 0,
+    };
   },
   async getPublicTestimonials() {
-    // Wired to approved public reviews in Step 09
-    return [];
+    if (mongoose.connection.readyState !== 1) return [];
+    const docs = await Review.find({ isPublic: true, comment: { $ne: '' } })
+      .select(
+        'patientName patientAvatar rating comment departmentName isVerifiedConsultation createdAt',
+      )
+      .sort({ rating: -1, createdAt: -1 })
+      .limit(6)
+      .lean();
+
+    return docs.map((d) => ({
+      id: d._id.toString(),
+      displayName: d.patientName,
+      avatar: d.patientAvatar ?? null,
+      rating: d.rating,
+      comment: d.comment,
+      department: d.departmentName ?? null,
+      verifiedConsultation: Boolean(d.isVerifiedConsultation),
+      createdAt: d.createdAt instanceof Date ? d.createdAt.toISOString() : null,
+    }));
   },
 };
 

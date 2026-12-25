@@ -11,6 +11,7 @@ import { createErrorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFound.js';
 import { requestLogger } from './middlewares/requestLogger.js';
 import type { AdminRouterOptions } from './modules/admin/admin.route.js';
+import type { AiRouterOptions } from './modules/ai/ai.route.js';
 import type { AnalyticsRouterOptions } from './modules/analytics/analytics.route.js';
 import type { AppointmentRouterOptions } from './modules/appointments/appointment.route.js';
 import type { AuthRouterOptions } from './modules/auth/auth.route.js';
@@ -22,7 +23,9 @@ import type { HomeRouterOptions } from './modules/home/home.route.js';
 import type { OperatorRouterOptions } from './modules/operator/operator.route.js';
 import type { PaymentRouterOptions } from './modules/payments/payment.route.js';
 import type { ProfileRouterOptions } from './modules/profile/profile.route.js';
+import type { SavedSpecialistRouterOptions } from './modules/savedSpecialists/savedSpecialist.route.js';
 import type { SlotRouterOptions } from './modules/slots/slot.route.js';
+import type { ContactRouterOptions } from './modules/support/support.route.js';
 import { createApiRouter } from './routes/index.js';
 
 export interface AppFactoryOptions {
@@ -48,6 +51,9 @@ export interface AppFactoryOptions {
   appointmentRouterOptions?: AppointmentRouterOptions;
   paymentRouterOptions?: PaymentRouterOptions;
   analyticsRouterOptions?: AnalyticsRouterOptions;
+  aiRouterOptions?: AiRouterOptions;
+  savedSpecialistRouterOptions?: SavedSpecialistRouterOptions;
+  contactRouterOptions?: ContactRouterOptions;
   registerDiagnosticRoutes?: (app: Express) => void;
 }
 
@@ -109,6 +115,9 @@ export function createApp(options: AppFactoryOptions = {}): Express {
       appointmentRouterOptions: options.appointmentRouterOptions,
       paymentRouterOptions: options.paymentRouterOptions,
       analyticsRouterOptions: options.analyticsRouterOptions,
+      aiRouterOptions: options.aiRouterOptions,
+      savedSpecialistRouterOptions: options.savedSpecialistRouterOptions,
+      contactRouterOptions: options.contactRouterOptions,
     }),
   );
 

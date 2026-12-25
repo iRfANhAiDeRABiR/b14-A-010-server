@@ -20,6 +20,8 @@ import { DoctorProfile } from '../operator/operator.model.js';
 import { Payment } from '../payments/payment.model.js';
 import type { StoredPaymentRecord } from '../payments/payment.service.js';
 import { Review } from '../reviews/review.model.js';
+import { SavedSpecialist } from '../savedSpecialists/savedSpecialist.model.js';
+import { SupportTicket } from '../support/support.model.js';
 import { ACCOUNT_STATUS, DOCTOR_APPLICATION_STATUS, USER_ROLE } from '../users/user.constants.js';
 import { User } from '../users/user.model.js';
 import type {
@@ -445,9 +447,9 @@ export const mongooseAnalyticsRepo: AnalyticsRepository = {
       .lean<StoredAppointmentRecord[]>();
   },
 
-  async countPatientSavedSpecialists() {
-    // Wired to SavedSpecialist collection in Step 09
-    return 0;
+  async countPatientSavedSpecialists(patientUserId) {
+    if (!Types.ObjectId.isValid(patientUserId)) return 0;
+    return SavedSpecialist.countDocuments({ patientId: new Types.ObjectId(patientUserId) });
   },
 
   async aggregateAdminVerifiedRevenue({ range, interval, timezone }) {
@@ -665,17 +667,19 @@ export const mongooseAnalyticsRepo: AnalyticsRepository = {
   },
 
   async getAdminOperationalCounts() {
-    const [totalDoctors, pendingDoctorApplications, activeDepartments] = await Promise.all([
-      DoctorProfile.countDocuments({ applicationStatus: DOCTOR_APPLICATION_STATUS.APPROVED }),
-      DoctorProfile.countDocuments({ applicationStatus: DOCTOR_APPLICATION_STATUS.PENDING }),
-      Department.countDocuments({ isActive: true }),
-    ]);
+    const [totalDoctors, pendingDoctorApplications, activeDepartments, unresolvedTickets] =
+      await Promise.all([
+        DoctorProfile.countDocuments({ applicationStatus: DOCTOR_APPLICATION_STATUS.APPROVED }),
+        DoctorProfile.countDocuments({ applicationStatus: DOCTOR_APPLICATION_STATUS.PENDING }),
+        Department.countDocuments({ isActive: true }),
+        SupportTicket.countDocuments({ status: { $in: ['Open', 'In Progress'] } }),
+      ]);
 
     return {
       totalDoctors,
       pendingDoctorApplications,
       activeDepartments,
-      unresolvedTickets: 0,
+      unresolvedTickets,
     };
   },
 };

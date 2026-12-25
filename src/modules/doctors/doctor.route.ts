@@ -1,6 +1,9 @@
 import { Router } from 'express';
 
 import { validateRequest } from '../../middlewares/validateRequest.js';
+import { createReviewController } from '../reviews/review.controller.js';
+import type { ReviewServiceDependencies } from '../reviews/review.service.js';
+import { doctorReviewsQuerySchema } from '../reviews/review.validation.js';
 import { createSlotController } from '../slots/slot.controller.js';
 import type { SlotServiceDependencies } from '../slots/slot.service.js';
 import {
@@ -19,12 +22,14 @@ import {
 export interface DoctorRouterOptions {
   serviceDeps?: DoctorServiceDependencies;
   slotServiceDeps?: SlotServiceDependencies;
+  reviewServiceDeps?: ReviewServiceDependencies;
 }
 
 export function createDoctorRouter(options: DoctorRouterOptions = {}): Router {
   const router = Router();
   const controller = createDoctorController(options.serviceDeps);
   const slotController = createSlotController(options.slotServiceDeps);
+  const reviewController = createReviewController(options.reviewServiceDeps);
 
   // Static segments must precede :doctorId param routes
   router.get(
@@ -45,6 +50,11 @@ export function createDoctorRouter(options: DoctorRouterOptions = {}): Router {
     '/:doctorId/related',
     validateRequest({ query: relatedDoctorsQuerySchema }),
     controller.getRelatedDoctors,
+  );
+  router.get(
+    '/:doctorId/reviews',
+    validateRequest({ query: doctorReviewsQuerySchema }),
+    reviewController.listDoctorReviews,
   );
   router.get(
     '/:doctorId/availability',

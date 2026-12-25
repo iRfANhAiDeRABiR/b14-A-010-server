@@ -251,7 +251,28 @@ All analytics pipelines execute separate focused MongoDB aggregations (`$match`,
 
 ---
 
-## 12. Planned Server Modules (Steps 09–10)
+## 12. Gemini AI Health Assistant, Saved Specialists, Patient Reviews & Support Tickets (Implemented — Server Step 09, Commit 11)
 
-- **Step 09:** `/api/ai/chat`, `/api/saved-specialists*`, `/api/appointments/:id/review`, `/api/doctors/:id/reviews`, `/api/contact`, `/api/admin/tickets*`
+### Google Gemini AI Health Assistant (`/api/ai/chat`)
+- `POST /api/ai/chat` — Protected (`patient` only, rate-limited: 30 requests / 15 min). Accepts `{ message (1–2000 chars), conversationId?, history? (max 10 turns), language?: 'en' | 'bn' }`.
+- **Deterministic Emergency Red-Flag Override:** Checks acute symptoms (chest pain, breathing distress, stroke signs, suicidal crisis, uncontrolled bleeding, seizure, poisoning) **before** calling Gemini. Immediately returns `urgency: "emergency"`, `isEmergency: true`, Bangladesh emergency numbers (`999`, `16263`), `recommendedDepartment: null`, and `recommendedDoctors: []`.
+- **Server-Only Gemini & Strict DB Grounding:** Uses server-only `GEMINI_API_KEY` + `GEMINI_MODEL` (`503 SERVICE_UNAVAILABLE` if unset for non-emergency queries). Maps `suggestedDepartmentSlug` strictly against active MongoDB `departments` and queries verified active specialists in that department (`recommendedDoctors`, up to 3); hallucinated slugs resolve cleanly to `null` / `[]`. Always returns mandatory non-diagnostic `disclaimer`.
+
+### Saved Specialists / Patient Wishlist (`/api/saved-specialists*`)
+- `GET /api/saved-specialists` — Protected (`patient`). Returns saved doctors ordered by `savedAt` descending, gracefully omitting suspended or ineligible specialists.
+- `PUT /api/saved-specialists/:doctorId` — Protected (`patient`). Verifies target doctor exists & is eligible (`404` otherwise), idempotently saves (`unique { patientId, doctorId }` index), returns `{ doctorId, saved: true }`.
+- `DELETE /api/saved-specialists/:doctorId` — Protected (`patient`). Idempotently removes saved doctor, returns `{ doctorId, saved: false }`.
+
+### Patient Reviews & Public Doctor Reviews
+- `POST /api/appointments/:appointmentId/review` — Protected (`patient` owner only). Enforces `appointmentStatus === "Completed"` (`409` otherwise) and single review per appointment (`409 DUPLICATE_RESOURCE`). Stores anonymized `patientName`, marks `appointment.hasReview = true`, and recomputes `DoctorProfile.averageRating` & `totalReviews`.
+- `GET /api/doctors/:doctorId/reviews` — Public. Supports `page`, `limit` (`1..20`), and `sort` (`recent | highest | lowest`). Returns paginated reviews plus full-set `summary: { averageRating, totalReviews, distribution: [{ stars: 5..1, count, percentage }] }`.
+
+### Public Contact Form & Admin Support Tickets
+- `POST /api/contact` — Public (optional auth, rate-limited: 10 requests / 15 min, supports `Idempotency-Key` header). Returns minimal `201` `{ ticketId, status: "Open", createdAt }` without exposing internal `_id` or email.
+- `GET /api/admin/tickets`, `GET /api/admin/tickets/:ticketId`, `PATCH /api/admin/tickets/:ticketId/status` — Protected (`admin`). Supports search, status (`open | in-progress | resolved`), date bounds, sorting, pagination, summary counts (`total`, `open`, `inProgress`, `resolved`), full ticket message + audit history, and canonical status normalization (`"Open" | "In Progress" | "Resolved"`).
+
+---
+
+## 13. Planned Server Modules (Step 10)
+
 - **Step 10:** End-to-end verification, demo seeding & Render deployment
