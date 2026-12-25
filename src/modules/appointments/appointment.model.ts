@@ -43,7 +43,6 @@ const appointmentSchema = new Schema<IAppointment>(
       type: Schema.Types.ObjectId,
       ref: 'ConsultationSlot',
       required: true,
-      index: true,
     },
     patientId: {
       type: Schema.Types.ObjectId,
