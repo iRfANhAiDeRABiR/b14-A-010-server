@@ -23,7 +23,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed:demo-users": "tsx src/scripts/seedDemoUsers.ts"
+    "seed:demo-users": "tsx src/scripts/seedDemoUsers.ts",
+    "seed:catalog": "tsx src/scripts/seedCatalog.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

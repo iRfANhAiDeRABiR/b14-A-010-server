@@ -3,6 +3,10 @@ import { Router, type RequestHandler } from 'express';
 import { authenticate as defaultAuthenticate } from '../../middlewares/authenticate.js';
 import { authorize } from '../../middlewares/authorize.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
+import {
+  createAdminDepartmentRouter,
+  type DepartmentRouterOptions,
+} from '../departments/department.route.js';
 import { USER_ROLE } from '../users/user.constants.js';
 import { createAdminController, type AdminControllerDependencies } from './admin.controller.js';
 import {
@@ -18,6 +22,7 @@ import {
 export interface AdminRouterOptions {
   authenticateMiddleware?: RequestHandler;
   controllerDeps?: AdminControllerDependencies;
+  departmentRouterOptions?: DepartmentRouterOptions;
 }
 
 export function createAdminRouter(options: AdminRouterOptions = {}): Router {
@@ -64,6 +69,9 @@ export function createAdminRouter(options: AdminRouterOptions = {}): Router {
     validateRequest(verifyDoctorSchema),
     controller.verifyDoctor,
   );
+
+  // Medical Department Governance
+  router.use('/departments', createAdminDepartmentRouter(options.departmentRouterOptions));
 
   return router;
 }

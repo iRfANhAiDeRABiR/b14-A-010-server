@@ -68,6 +68,18 @@ const qualificationSubSchema = new Schema(
   { _id: false },
 );
 
+const experienceHistorySubSchema = new Schema(
+  {
+    position: { type: String, required: true, trim: true, maxlength: 120 },
+    institution: { type: String, required: true, trim: true, maxlength: 150 },
+    department: { type: String, trim: true, maxlength: 100 },
+    startYear: { type: Number, min: 1960, max: 2100 },
+    endYear: { type: Number, min: 1960, max: 2100, default: null },
+    summary: { type: String, trim: true, maxlength: 400 },
+  },
+  { _id: false },
+);
+
 const doctorProfileSchema = new Schema<IDoctorProfile>(
   {
     userId: {
@@ -127,14 +139,30 @@ const doctorProfileSchema = new Schema<IDoctorProfile>(
       trim: true,
       maxlength: 1500,
     },
+    clinicalInterests: {
+      type: [String],
+      default: [],
+    },
     medicalConditions: {
       type: [String],
       default: [],
+    },
+    experienceHistory: {
+      type: [experienceHistorySubSchema],
+      default: [],
+    },
+    languages: {
+      type: [String],
+      default: ['English', 'Bengali'],
     },
     clinicId: {
       type: String,
       trim: true,
       default: null,
+    },
+    additionalClinicIds: {
+      type: [String],
+      default: [],
     },
     clinicName: {
       type: String,
@@ -160,6 +188,10 @@ const doctorProfileSchema = new Schema<IDoctorProfile>(
       min: 0,
       max: 100000,
     },
+    feeVariesBySlot: {
+      type: Boolean,
+      default: false,
+    },
     consultationModes: {
       type: [String],
       enum: CONSULTATION_MODES,
@@ -168,6 +200,17 @@ const doctorProfileSchema = new Schema<IDoctorProfile>(
         validator: (arr: unknown[]) => Array.isArray(arr) && arr.length > 0,
         message: 'At least one consultation mode is required.',
       },
+    },
+    averageRating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: null,
+    },
+    totalReviews: {
+      type: Number,
+      min: 0,
+      default: 0,
     },
     documentIds: {
       type: [Schema.Types.ObjectId],
@@ -222,7 +265,16 @@ const doctorProfileSchema = new Schema<IDoctorProfile>(
 );
 
 doctorProfileSchema.index({ applicationStatus: 1, isVerified: 1, submittedAt: -1 });
-doctorProfileSchema.index({ departmentId: 1, city: 1, consultationFee: 1 });
+doctorProfileSchema.index({ applicationStatus: 1, departmentId: 1, city: 1, consultationFee: 1 });
+doctorProfileSchema.index({
+  applicationStatus: 1,
+  consultationModes: 1,
+  averageRating: -1,
+  totalReviews: -1,
+  _id: 1,
+});
+doctorProfileSchema.index({ applicationStatus: 1, consultationFee: 1, _id: 1 });
+doctorProfileSchema.index({ clinicId: 1, applicationStatus: 1 });
 
 export const VerificationDocument: Model<IVerificationDocument> =
   (mongoose.models.VerificationDocument as Model<IVerificationDocument> | undefined) ??

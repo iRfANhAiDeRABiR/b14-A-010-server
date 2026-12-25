@@ -98,6 +98,27 @@ export const VERIFICATION_DOCUMENT_CATEGORIES = [
 ] as const;
 export type VerificationDocumentCategory = (typeof VERIFICATION_DOCUMENT_CATEGORIES)[number];
 
+export const CLINIC_CATEGORIES = [
+  'Specialist Clinic',
+  'Hospital',
+  'Diagnostic Center',
+  'Telehealth Provider',
+] as const;
+export type ClinicCategory = (typeof CLINIC_CATEGORIES)[number];
+
+export const DEPARTMENT_ICON_KEYS = [
+  'heart-pulse',
+  'brain',
+  'baby',
+  'sparkles',
+  'bone',
+  'stethoscope',
+  'activity',
+  'eye',
+  'shield-plus',
+] as const;
+export type DepartmentIconKey = (typeof DEPARTMENT_ICON_KEYS)[number];
+
 export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
@@ -112,6 +133,7 @@ export const ERROR_CODES = {
   ROUTE_NOT_FOUND: 'ROUTE_NOT_FOUND',
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   DUPLICATE_RESOURCE: 'DUPLICATE_RESOURCE',
+  DEPARTMENT_IN_USE: 'DEPARTMENT_IN_USE',
   EMAIL_ALREADY_EXISTS: 'EMAIL_ALREADY_EXISTS',
   REGISTRATION_NUMBER_EXISTS: 'REGISTRATION_NUMBER_EXISTS',
   LAST_ADMIN_PROTECTED: 'LAST_ADMIN_PROTECTED',

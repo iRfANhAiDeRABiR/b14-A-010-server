@@ -13,6 +13,15 @@ export interface QualificationEntry {
   year: number;
 }
 
+export interface ExperienceHistoryEntry {
+  position: string;
+  institution: string;
+  department?: string;
+  startYear?: number;
+  endYear?: number | null;
+  summary?: string;
+}
+
 export interface IVerificationDocument {
   _id: Types.ObjectId;
   userId: Types.ObjectId;
@@ -35,13 +44,20 @@ export interface IDoctorProfile {
   experience: number;
   registrationNumber: string;
   biography: string;
+  clinicalInterests?: string[];
   medicalConditions: string[];
+  experienceHistory?: ExperienceHistoryEntry[];
+  languages?: string[];
   clinicId?: string | null;
+  additionalClinicIds?: string[];
   clinicName?: string | null;
   clinicAddress?: string | null;
   city: string;
   consultationFee: number;
+  feeVariesBySlot?: boolean;
   consultationModes: ConsultationMode[];
+  averageRating?: number | null;
+  totalReviews?: number;
   documentIds: Types.ObjectId[];
   applicationStatus: DoctorApplicationStatus;
   isVerified: boolean;

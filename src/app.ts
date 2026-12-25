@@ -12,7 +12,11 @@ import { notFoundHandler } from './middlewares/notFound.js';
 import { requestLogger } from './middlewares/requestLogger.js';
 import type { AdminRouterOptions } from './modules/admin/admin.route.js';
 import type { AuthRouterOptions } from './modules/auth/auth.route.js';
+import type { ClinicRouterOptions } from './modules/clinics/clinic.route.js';
+import type { DepartmentRouterOptions } from './modules/departments/department.route.js';
+import type { DoctorRouterOptions } from './modules/doctors/doctor.route.js';
 import { rootHealthController } from './modules/health/health.controller.js';
+import type { HomeRouterOptions } from './modules/home/home.route.js';
 import type { OperatorRouterOptions } from './modules/operator/operator.route.js';
 import type { ProfileRouterOptions } from './modules/profile/profile.route.js';
 import { createApiRouter } from './routes/index.js';
@@ -32,6 +36,10 @@ export interface AppFactoryOptions {
   profileRouterOptions?: ProfileRouterOptions;
   operatorRouterOptions?: OperatorRouterOptions;
   adminRouterOptions?: AdminRouterOptions;
+  departmentRouterOptions?: DepartmentRouterOptions;
+  clinicRouterOptions?: ClinicRouterOptions;
+  doctorRouterOptions?: DoctorRouterOptions;
+  homeRouterOptions?: HomeRouterOptions;
   registerDiagnosticRoutes?: (app: Express) => void;
 }
 
@@ -85,6 +93,10 @@ export function createApp(options: AppFactoryOptions = {}): Express {
       profileRouterOptions: options.profileRouterOptions,
       operatorRouterOptions: options.operatorRouterOptions,
       adminRouterOptions: options.adminRouterOptions,
+      departmentRouterOptions: options.departmentRouterOptions,
+      clinicRouterOptions: options.clinicRouterOptions,
+      doctorRouterOptions: options.doctorRouterOptions,
+      homeRouterOptions: options.homeRouterOptions,
     }),
   );
 

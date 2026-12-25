@@ -1,7 +1,7 @@
-# CareSync Backend API Contract (Server Step 03 — Profiles, ImgBB & Doctor Verification)
+# CareSync Backend API Contract (Server Step 04 — Departments, Clinics, Doctor Search & Seeding)
 
-> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\` & `src/features/{auth,profile,operator,admin}/`).
-> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 04–10.
+> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\` & `src/features/{auth,profile,operator,admin,departments,clinics,doctors,homepage}/`).
+> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 05–10.
 
 ---
 
@@ -149,16 +149,44 @@ All `/api/admin/*` endpoints require `authenticate` and `authorize('admin')`.
 
 ---
 
-## 07. Health & Authorization Middleware (Steps 01–03)
+## 07. Public Discovery, Departments, Clinics & Compound Doctor Search (Implemented — Server Step 04)
 
-- `GET /`, `GET /api/health`, `GET /api/health/ready`
-- `authenticate`, `authorize(...roles)`, `requireApprovedOperator` (now validates `DoctorProfile.applicationStatus === 'approved'` against MongoDB).
+### Homepage Aggregated Overview
+- `GET /api/home` — Returns `{ metrics, testimonials, featuredDoctors, departments }`. Enforces `satisfactionPercentage: null` and `averageRating: null` whenever `ratingCount === 0`.
+
+### Medical Departments
+- `GET /api/departments` — Active departments (`isActive: true`), sorted alphabetically, annotated with live eligible `doctorCount`.
+- `GET /api/admin/departments` — Protected (`admin`); filters by `search`, `isActive`, `sort` (`name_asc | newest`) and returns `summary` (`totalDepartments`, `activeDepartments`, `inactiveDepartments`, `assignedDoctorsCount`).
+- `POST /api/admin/departments` — Protected (`admin`); validates unique `name` & lowercase hyphen `slug` (`409 DUPLICATE_RESOURCE`).
+- `PATCH /api/admin/departments/:departmentId` — Protected (`admin`); partial update with uniqueness collision checks (`409`).
+- `DELETE /api/admin/departments/:departmentId` — Protected (`admin`); blocks deletion with `409 DEPARTMENT_IN_USE` when any specialist profile references the department.
+
+### Clinics Directory
+- `GET /api/clinics` — Filtered (`search`, `location`, `department`, `category`) and paginated (`page`, `limit` up to 24); computes `doctorCount` strictly by affiliated `clinicId` / `additionalClinicIds` (never city-matching).
+- `GET /api/clinics/:clinicId` — Retrieves single active clinic by ObjectId or slug (`404` if missing/inactive).
+
+### Specialist Catalog & Compound Search (Mandatory Technical Challenge 04)
+- `GET /api/doctors` — Single compound query combining `search`, `condition`, `department` (name/slug/id), `location`, `clinicId` (exact match), `excludeId`, `minFee`, `maxFee` (`400` if `minFee > maxFee`), `mode` (`Online | In-Person`), `minRating` (omitting includes 0-review doctors), deterministic sorting (`rating`, `fee_asc`, `fee_desc`, `experience_desc`, `reviews_desc` with `_id: 1` tie-breaker), and server-side pagination (`page`, `limit` 1..48). Strictly excludes pending/rejected/suspended doctors and strips all private fields (`email`, private `phone`, `storageKey`, `rejectionReason`).
+- `GET /api/doctors/featured?limit=4` — Verified eligible specialists ordered by rating/review volume.
+- `GET /api/doctors/suggestions?search=card&limit=6` — Grouped autocomplete suggestions (`{ departments, doctors, conditions }`).
+- `GET /api/doctors/locations` — Distinct sorted active cities of eligible specialists.
+- `GET /api/doctors/:doctorId` — Full public `DoctorDetailDto` (`404` for unknown/pending/rejected/suspended specialists).
+- `GET /api/doctors/:doctorId/related?limit=4` — Eligible same-department specialists (preferring same city), excluding `:doctorId`.
+
+### Idempotent Catalog Seeding (`npm run seed:catalog`)
+- `src/scripts/seedCatalog.ts` idempotently seeds 8 medical departments (including all 6 required specialties), 5 Bangladesh clinics across Dhaka/Chattogram/Sylhet, and 7 approved verified showcase specialists; refuses to execute in `NODE_ENV=production` unless `DEMO_SEED_ENABLED=true`.
 
 ---
 
-## 08. Planned Server Modules (Steps 04–10)
+## 08. Health & Authorization Middleware (Steps 01–04)
 
-- **Step 04:** `/api/home`, `/api/departments`, `/api/clinics*`, `/api/doctors*`, `/api/admin/departments*`
+- `GET /`, `GET /api/health`, `GET /api/health/ready`
+- `authenticate`, `authorize(...roles)`, `requireApprovedOperator` (validates `DoctorProfile.applicationStatus === 'approved'` against MongoDB).
+
+---
+
+## 09. Planned Server Modules (Steps 05–10)
+
 - **Step 05:** `/api/slots*`, `/api/doctors/:id/availability*`
 - **Step 06:** `/api/appointments*`, `/api/operator/appointments*`, `/api/admin/appointments*`
 - **Step 07:** `/api/payments*`, `/api/admin/transactions*`
