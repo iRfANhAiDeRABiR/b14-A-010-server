@@ -16,6 +16,10 @@ const CSRF_EXEMPT_GATEWAY_CALLBACK_PATHS = new Set([
   '/api/payments/fail',
   '/api/payments/cancel',
   '/api/payments/ipn',
+  '/api/payments/sslcommerz/success',
+  '/api/payments/sslcommerz/fail',
+  '/api/payments/sslcommerz/cancel',
+  '/api/payments/sslcommerz/ipn',
 ]);
 
 export interface CsrfProtectionOptions {

@@ -8,7 +8,7 @@ Backend REST API for **CareSync — Next-Gen Telehealth & Specialist Care Bookin
 
 This repository provides the Express API backend powering CareSync's role-based healthcare ecosystem (`patient`, `operator` doctor/clinic, `admin`), designed for exact compatibility with the Next.js App Router frontend.
 
-### Current Implementation Status (Server Step 09 of 10 — Commit 11)
+### Current Implementation Status (Server Step 10 of 10 — All 12 Commits Complete)
 
 - **Step 01 (Foundation):** Strict ESM TypeScript (`NodeNext` -> `dist/`), Zod env validation, MongoDB Atlas connection manager, Helmet security headers, exact-origin credentialed CORS, cookie parser, baseline rate limiter, PII-redacting logger, centralized error handling, Zod request validation, server pagination utilities, graceful shutdown, and health endpoints.
 - **Step 02 (Authentication & Authorization):**
@@ -50,8 +50,20 @@ This repository provides the Express API backend powering CareSync's role-based 
   - Patient **Saved Specialists / Wishlist** (`GET/PUT/DELETE /api/saved-specialists*`) with unique `{ patientId, doctorId }` index, idempotent mutations, and automatic omission of suspended doctors
   - **Verified Patient Reviews** (`POST /api/appointments/:appointmentId/review`, `GET /api/doctors/:doctorId/reviews`) enforcing completed-only single submission per appointment, anonymized display names, automatic `DoctorProfile` rating recomputation, and public paginated distribution
   - **Public Contact Form & Admin Support Tickets** (`POST /api/contact`, `/api/admin/tickets*`) with rate limiting, `Idempotency-Key` deduplication, minimal public ticket response, canonical status governance, and live cross-module wiring into `/api/home` and `/api/analytics/*`
+- **Step 10 (Final Integration, Contract Verification & Render Deployment Preparation — Commit 12):**
+  - SSLCommerz callback alias parity (`/api/payments/sslcommerz/{success,fail,cancel,ipn}` alongside `/api/payments/{success,fail,cancel,ipn}`) with matching CORS & CSRF exemptions
+  - End-to-end cross-module integration & production security test suite (`tests/e2e-integration.test.ts`)
+  - Render deployment blueprint (`render.yaml`), full production operations guide (`docs/DEPLOYMENT.md`), and Assignment 10 compliance matrix (`docs/ASSIGNMENT_COMPLIANCE.md`)
+  - Compiled ESM production build (`dist/server.js`) verification ready for Render deployment
 
-> Final end-to-end integration verification and Render deployment preparation are **planned for Server Step 10 (Commit 12)**.
+---
+
+## Documentation Index
+
+- **[docs/API_CONTRACT.md](docs/API_CONTRACT.md)** — Complete REST API specification, schemas, cookie & CSRF policies
+- **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — MongoDB Atlas, Render, Vercel proxy & external provider setup guide
+- **[docs/ASSIGNMENT_COMPLIANCE.md](docs/ASSIGNMENT_COMPLIANCE.md)** — Full Assignment 10 (CAT_0001) requirement & 4 Technical Challenges mapping
+- **[render.yaml](render.yaml)** — Render Web Service Blueprint (`npm ci && npm run build` -> `npm start`)
 
 ---
 
@@ -206,4 +218,4 @@ All automated tests run cleanly via Vitest + Supertest with isolated in-memory r
 
 ## Deployment Target
 
-- **Planned Backend Platform:** **Render** (`npm ci && npm run build` -> `npm start`) — **deployment pending** until remaining API modules and production credentials are configured.
+- **Backend Platform:** **Render** via [render.yaml](render.yaml) (`npm ci && npm run build` -> `npm start`, health check `/api/health`) — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for environment variables, MongoDB Atlas setup, and Vercel client proxy pairing (`API_ORIGIN`). Live deployment activation occurs once production environment secrets are entered in Render.

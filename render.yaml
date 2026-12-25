@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: caresync-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: CLIENT_URL
+        value: https://caresync-health.vercel.app
+      - key: ALLOWED_ORIGINS
+        value: https://caresync-health.vercel.app
+      - key: SERVER_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: AUTH_COOKIE_NAME
+        value: caresync_access
+      - key: AUTH_COOKIE_MAX_AGE_DAYS
+        value: '7'
+      - key: AUTH_COOKIE_SAMESITE
+        value: lax
+      - key: RATE_LIMIT_WINDOW_MS
+        value: '900000'
+      - key: RATE_LIMIT_MAX
+        value: '300'
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: IMGBB_API_KEY
+        sync: false
+      - key: PRIVATE_UPLOAD_DIR
+        value: storage/private-credentials
+      - key: SSLCOMMERZ_STORE_ID
+        sync: false
+      - key: SSLCOMMERZ_STORE_PASSWORD
+        sync: false
+      - key: SSLCOMMERZ_IS_LIVE
+        value: 'false'
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash

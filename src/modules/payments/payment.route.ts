@@ -38,6 +38,10 @@ export function createPaymentRouter(options: PaymentRouterOptions = {}): Router 
   router.post('/fail', gatewayController.handleFailCallback);
   router.post('/cancel', gatewayController.handleCancelCallback);
   router.post('/ipn', gatewayController.handleIpnWebhook);
+  router.post('/sslcommerz/success', gatewayController.handleSuccessCallback);
+  router.post('/sslcommerz/fail', gatewayController.handleFailCallback);
+  router.post('/sslcommerz/cancel', gatewayController.handleCancelCallback);
+  router.post('/sslcommerz/ipn', gatewayController.handleIpnWebhook);
 
   // Authenticated Patient Payment Initiation, Status & Financial Summary (static before :paymentId)
   router.post(

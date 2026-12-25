@@ -227,7 +227,7 @@ All routes require `authenticate`, `authorize('operator')`, and `requireApproved
 
 ### Gateway Checkout & Callbacks (`/api/payments*`)
 - `POST /api/payments/initiate` — Patient-only, owner-verified; supports `Idempotency-Key`, validates active non-expired reservation (`410 RESERVATION_EXPIRED`, `409 ALREADY_PAID` / `APPOINTMENT_CANCELLED`), derives exact BDT amount from MongoDB, calls SSLCommerz v4 API (`sandbox.sslcommerz.com` / `securepay.sslcommerz.com`), and returns `{ paymentId, paymentReference, gatewayUrl, expiresAt }`.
-- `POST /api/payments/success`, `/fail`, `/cancel`, `/ipn` — Explicitly exempted from cookie-based CSRF & browser CORS rejection (never rely on browser cookies); authenticates strictly via server-to-server SSLCommerz Validation API (`val_id` + `store_id` + `store_passwd`), confirms exact `tran_id`, `amount`, and `BDT` currency, handles duplicate callbacks/IPNs idempotently, books slot & confirms appointment (`Confirmed` / `Paid`) when hold is active or marks `REQUIRES_RECONCILIATION` without double-booking when hold expired, and redirects browsers to `${CLIENT_URL}/{success|fail|cancel}?ref=${paymentReference}`.
+- `POST /api/payments/success`, `/fail`, `/cancel`, `/ipn` (and `/api/payments/sslcommerz/{success,fail,cancel,ipn}` aliases) — Explicitly exempted from cookie-based CSRF & browser CORS rejection (never rely on browser cookies); authenticates strictly via server-to-server SSLCommerz Validation API (`val_id` + `store_id` + `store_passwd`), confirms exact `tran_id`, `amount`, and `BDT` currency, handles duplicate callbacks/IPNs idempotently, books slot & confirms appointment (`Confirmed` / `Paid`) when hold is active or marks `REQUIRES_RECONCILIATION` without double-booking when hold expired, and redirects browsers to `${CLIENT_URL}/{success|fail|cancel}?ref=${paymentReference}`.
 - `GET /api/payments/status/:reference` — Patient-owner verified status restoration (`PENDING | PROCESSING | SUCCESS | FAILED | CANCELLED | EXPIRED | REQUIRES_RECONCILIATION`) with `canRetry` and `serverTime`.
 
 ### Payment History, Immutable Invoices & PDFKit Receipts
@@ -273,6 +273,8 @@ All analytics pipelines execute separate focused MongoDB aggregations (`$match`,
 
 ---
 
-## 13. Planned Server Modules (Step 10)
+## 13. Final Integration, Verification & Render Deployment (Completed — Server Step 10, Commit 12)
 
-- **Step 10:** End-to-end verification, demo seeding & Render deployment
+- All 10 server development steps (12 meaningful commits) are implemented and verified against the Next.js client API contract.
+- See **[docs/DEPLOYMENT.md](./DEPLOYMENT.md)** and **[render.yaml](../render.yaml)** for Render Web Service deployment, MongoDB Atlas configuration, Vercel `API_ORIGIN` proxy pairing, and post-deployment smoke tests.
+- See **[docs/ASSIGNMENT_COMPLIANCE.md](./ASSIGNMENT_COMPLIANCE.md)** for the full Assignment 10 requirement and 4 Technical Challenges audit matrix.
