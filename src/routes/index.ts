@@ -3,6 +3,10 @@ import { Router } from 'express';
 import type { DatabaseReadinessState } from '../config/database.js';
 import { createAdminRouter, type AdminRouterOptions } from '../modules/admin/admin.route.js';
 import {
+  createAnalyticsRouter,
+  type AnalyticsRouterOptions,
+} from '../modules/analytics/analytics.route.js';
+import {
   createAppointmentRouter,
   type AppointmentRouterOptions,
 } from '../modules/appointments/appointment.route.js';
@@ -42,6 +46,7 @@ export interface ApiRouterOptions {
   slotRouterOptions?: SlotRouterOptions;
   appointmentRouterOptions?: AppointmentRouterOptions;
   paymentRouterOptions?: PaymentRouterOptions;
+  analyticsRouterOptions?: AnalyticsRouterOptions;
 }
 
 export function createApiRouter(options: ApiRouterOptions = {}): Router {
@@ -63,9 +68,10 @@ export function createApiRouter(options: ApiRouterOptions = {}): Router {
   apiRouter.use('/slots', createSlotRouter(options.slotRouterOptions));
   apiRouter.use('/appointments', createAppointmentRouter(options.appointmentRouterOptions));
   apiRouter.use('/payments', createPaymentRouter(options.paymentRouterOptions));
+  apiRouter.use('/analytics', createAnalyticsRouter(options.analyticsRouterOptions));
 
-  // Future domain modules will be mounted here in Server Steps 08–09:
-  // /analytics, /contact, /saved-specialists, /ai
+  // Future domain modules will be mounted here in Server Step 09:
+  // /contact, /saved-specialists, /ai
 
   return apiRouter;
 }

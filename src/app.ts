@@ -11,6 +11,7 @@ import { createErrorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFound.js';
 import { requestLogger } from './middlewares/requestLogger.js';
 import type { AdminRouterOptions } from './modules/admin/admin.route.js';
+import type { AnalyticsRouterOptions } from './modules/analytics/analytics.route.js';
 import type { AppointmentRouterOptions } from './modules/appointments/appointment.route.js';
 import type { AuthRouterOptions } from './modules/auth/auth.route.js';
 import type { ClinicRouterOptions } from './modules/clinics/clinic.route.js';
@@ -46,6 +47,7 @@ export interface AppFactoryOptions {
   slotRouterOptions?: SlotRouterOptions;
   appointmentRouterOptions?: AppointmentRouterOptions;
   paymentRouterOptions?: PaymentRouterOptions;
+  analyticsRouterOptions?: AnalyticsRouterOptions;
   registerDiagnosticRoutes?: (app: Express) => void;
 }
 
@@ -106,6 +108,7 @@ export function createApp(options: AppFactoryOptions = {}): Express {
       slotRouterOptions: options.slotRouterOptions,
       appointmentRouterOptions: options.appointmentRouterOptions,
       paymentRouterOptions: options.paymentRouterOptions,
+      analyticsRouterOptions: options.analyticsRouterOptions,
     }),
   );
 

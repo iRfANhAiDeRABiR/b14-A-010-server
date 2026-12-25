@@ -1,7 +1,7 @@
-# CareSync Backend API Contract (Server Step 07 — SSLCommerz Payments & PDF Receipts)
+# CareSync Backend API Contract (Server Step 08 — MongoDB Aggregation & Analytics)
 
-> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\{payment,payment-history,invoice}-api-contract.md`).
-> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 08–10.
+> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\{operator-analytics,patient-dashboard,admin-management}-api-contract.md`).
+> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 09–10.
 
 ---
 
@@ -241,8 +241,17 @@ All routes require `authenticate`, `authorize('operator')`, and `requireApproved
 
 ---
 
-## 11. Planned Server Modules (Steps 08–10)
+## 11. MongoDB Aggregation & Role-Based Analytics (Implemented — Server Step 08 — Challenge 01)
 
-- **Step 08:** `/api/analytics/operator` (`$match`, `$group`, `$project`), `/api/analytics/patient`, `/api/admin/analytics`
-- **Step 09:** `/api/ai/chat`, `/api/saved-specialists*`, `/api/appointments/:id/review`, `/api/contact`, `/api/admin/tickets*`
+All analytics pipelines execute separate focused MongoDB aggregations (`$match`, `$group`, `$sort`, `$project`) with `Asia/Dhaka` timezone bucket extraction—never flat one-to-many joins that inflate revenue totals.
+
+- `GET /api/analytics/operator` — Protected (`operator`, `requireApprovedOperator`), derives `doctorId` solely from verified session. Supports `dateFrom`, `dateTo`, `groupBy` (`day | week | month`). Runs 5 focused pipelines across `payments` (verified `Paid` + `SUCCESS` only), `appointments` (volume, status & consultation mode distribution), and `reviews` (average rating `null` when 0 reviews, star distribution, minimized recent feedback), plus unified `monthlyBreakdown` and equal-span `comparison`.
+- `GET /api/analytics/patient` — Protected (`patient`), derives `patientId` solely from verified session. Aggregates verified `totalPaidAmount`, active `upcomingAppointments`, `completedAppointments`, `pendingPayments`, `savedSpecialists`, earliest active `nextAppointment` (`Confirmed` prioritized), `upcomingList`, and `recentAppointments`.
+- `GET /api/admin/analytics` — Protected (`admin`). Supports `startDate`, `endDate`, `interval`, `timezone`. Aggregates verified platform `revenueTrend` & `revenueChangePercent`, `appointmentTrend`, `appointmentStatusDistribution`, `topSpecialties` + `topSpecialty`, `userGrowth`, and operational counts.
+
+---
+
+## 12. Planned Server Modules (Steps 09–10)
+
+- **Step 09:** `/api/ai/chat`, `/api/saved-specialists*`, `/api/appointments/:id/review`, `/api/doctors/:id/reviews`, `/api/contact`, `/api/admin/tickets*`
 - **Step 10:** End-to-end verification, demo seeding & Render deployment

@@ -3,6 +3,8 @@ import { Router, type RequestHandler } from 'express';
 import { authenticate as defaultAuthenticate } from '../../middlewares/authenticate.js';
 import { authorize } from '../../middlewares/authorize.js';
 import { validateRequest } from '../../middlewares/validateRequest.js';
+import { createAdminAnalyticsRouter } from '../analytics/analytics.route.js';
+import type { AnalyticsServiceDependencies } from '../analytics/analytics.service.js';
 import {
   createAdminAppointmentRouter,
   type AppointmentRouterOptions,
@@ -31,6 +33,7 @@ export interface AdminRouterOptions {
   departmentRouterOptions?: DepartmentRouterOptions;
   appointmentRouterOptions?: AppointmentRouterOptions;
   transactionHistoryServiceDeps?: PaymentHistoryServiceDependencies;
+  analyticsServiceDeps?: AnalyticsServiceDependencies;
 }
 
 export function createAdminRouter(options: AdminRouterOptions = {}): Router {
@@ -88,6 +91,12 @@ export function createAdminRouter(options: AdminRouterOptions = {}): Router {
   router.use(
     '/transactions',
     createAdminTransactionRouter({ historyServiceDeps: options.transactionHistoryServiceDeps }),
+  );
+
+  // Platform-wide Analytics Aggregation
+  router.use(
+    '/analytics',
+    createAdminAnalyticsRouter({ serviceDeps: options.analyticsServiceDeps }),
   );
 
   return router;
