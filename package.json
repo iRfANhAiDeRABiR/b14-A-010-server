@@ -24,7 +24,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed:demo-users": "tsx src/scripts/seedDemoUsers.ts",
-    "seed:catalog": "tsx src/scripts/seedCatalog.ts"
+    "seed:catalog": "tsx src/scripts/seedCatalog.ts",
+    "seed:demo-ecosystem": "tsx src/scripts/seedDemoEcosystem.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

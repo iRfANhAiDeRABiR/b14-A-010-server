@@ -9,7 +9,7 @@ import {
 } from './user.constants.js';
 import type { IUser } from './user.interface.js';
 
-const USER_IMAGE_URL_REGEX = /^https?:\/\/.+/i;
+const USER_IMAGE_URL_REGEX = /^(https?:\/\/.+|\/images\/[a-zA-Z0-9._/-]+)$/i;
 const PHONE_FORMAT_REGEX = /^[+\d\s()-]{6,22}$/;
 
 const userSchema = new Schema<IUser>(
