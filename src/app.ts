@@ -2,7 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 
-import { createCorsOptions } from './config/cors.js';
+import { createCorsOptionsDelegate } from './config/cors.js';
 import type { DatabaseReadinessState } from './config/database.js';
 import { createBaselineRateLimiter, createHelmetMiddleware } from './config/security.js';
 import { APP_INFO, AUTH_DEFAULTS, REQUEST_LIMITS } from './constants/app.constants.js';
@@ -19,6 +19,7 @@ import type { DoctorRouterOptions } from './modules/doctors/doctor.route.js';
 import { rootHealthController } from './modules/health/health.controller.js';
 import type { HomeRouterOptions } from './modules/home/home.route.js';
 import type { OperatorRouterOptions } from './modules/operator/operator.route.js';
+import type { PaymentRouterOptions } from './modules/payments/payment.route.js';
 import type { ProfileRouterOptions } from './modules/profile/profile.route.js';
 import type { SlotRouterOptions } from './modules/slots/slot.route.js';
 import { createApiRouter } from './routes/index.js';
@@ -44,6 +45,7 @@ export interface AppFactoryOptions {
   homeRouterOptions?: HomeRouterOptions;
   slotRouterOptions?: SlotRouterOptions;
   appointmentRouterOptions?: AppointmentRouterOptions;
+  paymentRouterOptions?: PaymentRouterOptions;
   registerDiagnosticRoutes?: (app: Express) => void;
 }
 
@@ -60,7 +62,7 @@ export function createApp(options: AppFactoryOptions = {}): Express {
 
   app.use(createHelmetMiddleware());
   app.use(requestLogger);
-  app.use(cors(createCorsOptions(allowedOrigins)));
+  app.use(cors(createCorsOptionsDelegate(allowedOrigins)));
 
   const bodyLimit = options.jsonBodyLimit ?? REQUEST_LIMITS.JSON_BODY_LIMIT;
   app.use(express.json({ limit: bodyLimit }));
@@ -103,6 +105,7 @@ export function createApp(options: AppFactoryOptions = {}): Express {
       homeRouterOptions: options.homeRouterOptions,
       slotRouterOptions: options.slotRouterOptions,
       appointmentRouterOptions: options.appointmentRouterOptions,
+      paymentRouterOptions: options.paymentRouterOptions,
     }),
   );
 

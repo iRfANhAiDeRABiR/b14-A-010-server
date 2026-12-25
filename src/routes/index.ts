@@ -20,6 +20,10 @@ import {
   type OperatorRouterOptions,
 } from '../modules/operator/operator.route.js';
 import {
+  createPaymentRouter,
+  type PaymentRouterOptions,
+} from '../modules/payments/payment.route.js';
+import {
   createProfileRouter,
   type ProfileRouterOptions,
 } from '../modules/profile/profile.route.js';
@@ -37,6 +41,7 @@ export interface ApiRouterOptions {
   homeRouterOptions?: HomeRouterOptions;
   slotRouterOptions?: SlotRouterOptions;
   appointmentRouterOptions?: AppointmentRouterOptions;
+  paymentRouterOptions?: PaymentRouterOptions;
 }
 
 export function createApiRouter(options: ApiRouterOptions = {}): Router {
@@ -57,9 +62,10 @@ export function createApiRouter(options: ApiRouterOptions = {}): Router {
   apiRouter.use('/doctors', createDoctorRouter(options.doctorRouterOptions));
   apiRouter.use('/slots', createSlotRouter(options.slotRouterOptions));
   apiRouter.use('/appointments', createAppointmentRouter(options.appointmentRouterOptions));
+  apiRouter.use('/payments', createPaymentRouter(options.paymentRouterOptions));
 
-  // Future domain modules will be mounted here in Server Steps 07–09:
-  // /payments, /analytics, /contact, /saved-specialists, /ai
+  // Future domain modules will be mounted here in Server Steps 08–09:
+  // /analytics, /contact, /saved-specialists, /ai
 
   return apiRouter;
 }

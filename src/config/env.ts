@@ -29,6 +29,9 @@ export interface ServerEnvConfig {
   googleClientId: string;
   imgbbApiKey: string;
   privateUploadDir: string;
+  sslcommerzStoreId: string;
+  sslcommerzStorePassword: string;
+  sslcommerzIsLive: boolean;
 }
 
 function isValidHttpUrl(value: string): boolean {
@@ -199,6 +202,12 @@ const rawEnvSchema = z.object({
     .trim()
     .optional()
     .transform((val) => (val && val.length > 0 ? val : 'storage/private-credentials')),
+  SSLCOMMERZ_STORE_ID: z.string().trim().optional(),
+  SSLC_STORE_ID: z.string().trim().optional(),
+  SSLCOMMERZ_STORE_PASSWORD: z.string().trim().optional(),
+  SSLC_STORE_PASSWORD: z.string().trim().optional(),
+  SSLCOMMERZ_IS_LIVE: z.string().trim().optional(),
+  SSLC_SANDBOX: z.string().trim().optional(),
 });
 
 export function parseEnvConfig(rawEnv: Record<string, string | undefined>): ServerEnvConfig {
@@ -255,6 +264,11 @@ export function parseEnvConfig(rawEnv: Record<string, string | undefined>): Serv
     googleClientId: data.GOOGLE_CLIENT_ID,
     imgbbApiKey: data.IMGBB_API_KEY,
     privateUploadDir: data.PRIVATE_UPLOAD_DIR,
+    sslcommerzStoreId: data.SSLCOMMERZ_STORE_ID || data.SSLC_STORE_ID || '',
+    sslcommerzStorePassword: data.SSLCOMMERZ_STORE_PASSWORD || data.SSLC_STORE_PASSWORD || '',
+    sslcommerzIsLive:
+      data.SSLCOMMERZ_IS_LIVE?.toLowerCase() === 'true' ||
+      data.SSLC_SANDBOX?.toLowerCase() === 'false',
   };
 }
 

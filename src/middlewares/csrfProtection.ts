@@ -7,6 +7,17 @@ import { resolveAuthCookieName } from '../utils/authCookie.js';
 
 const SAFE_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+/**
+ * External payment gateway callback routes authenticate exclusively via server-to-server
+ * SSLCommerz Validation API (never browser cookies) and receive cross-site POST forms.
+ */
+const CSRF_EXEMPT_GATEWAY_CALLBACK_PATHS = new Set([
+  '/api/payments/success',
+  '/api/payments/fail',
+  '/api/payments/cancel',
+  '/api/payments/ipn',
+]);
+
 export interface CsrfProtectionOptions {
   getAllowedOrigins: () => readonly string[];
   getCookieName?: () => string;
@@ -21,6 +32,12 @@ export function createCsrfProtectionMiddleware(options: CsrfProtectionOptions): 
 
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (SAFE_HTTP_METHODS.has(req.method.toUpperCase())) {
+      next();
+      return;
+    }
+
+    const normalizedPath = req.path.replace(/\/+$/, '');
+    if (CSRF_EXEMPT_GATEWAY_CALLBACK_PATHS.has(normalizedPath)) {
       next();
       return;
     }
