@@ -19,6 +19,7 @@ import { rootHealthController } from './modules/health/health.controller.js';
 import type { HomeRouterOptions } from './modules/home/home.route.js';
 import type { OperatorRouterOptions } from './modules/operator/operator.route.js';
 import type { ProfileRouterOptions } from './modules/profile/profile.route.js';
+import type { SlotRouterOptions } from './modules/slots/slot.route.js';
 import { createApiRouter } from './routes/index.js';
 
 export interface AppFactoryOptions {
@@ -40,6 +41,7 @@ export interface AppFactoryOptions {
   clinicRouterOptions?: ClinicRouterOptions;
   doctorRouterOptions?: DoctorRouterOptions;
   homeRouterOptions?: HomeRouterOptions;
+  slotRouterOptions?: SlotRouterOptions;
   registerDiagnosticRoutes?: (app: Express) => void;
 }
 
@@ -97,6 +99,7 @@ export function createApp(options: AppFactoryOptions = {}): Express {
       clinicRouterOptions: options.clinicRouterOptions,
       doctorRouterOptions: options.doctorRouterOptions,
       homeRouterOptions: options.homeRouterOptions,
+      slotRouterOptions: options.slotRouterOptions,
     }),
   );
 

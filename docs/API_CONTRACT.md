@@ -1,7 +1,7 @@
-# CareSync Backend API Contract (Server Step 04 — Departments, Clinics, Doctor Search & Seeding)
+# CareSync Backend API Contract (Server Step 05 — Doctor Scheduling & Overlap Prevention)
 
-> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\` & `src/features/{auth,profile,operator,admin,departments,clinics,doctors,homepage}/`).
-> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 05–10.
+> **Alignment:** Synchronized directly with the existing Next.js client (`C:\PH\A10\client\docs\operator-schedule-api-contract.md` & `src/features/{schedule,appointments}/`).
+> Endpoints marked **Implemented** are active now; remaining domain modules are **Planned** for Server Steps 06–10.
 
 ---
 
@@ -178,16 +178,30 @@ All `/api/admin/*` endpoints require `authenticate` and `authorize('admin')`.
 
 ---
 
-## 08. Health & Authorization Middleware (Steps 01–04)
+## 08. Doctor Scheduling & Public Availability (Implemented — Server Step 05 — Challenge 02)
 
-- `GET /`, `GET /api/health`, `GET /api/health/ready`
-- `authenticate`, `authorize(...roles)`, `requireApprovedOperator` (validates `DoctorProfile.applicationStatus === 'approved'` against MongoDB).
+### Operator Schedule Management (`/api/slots*`)
+All routes require `authenticate`, `authorize('operator')`, and `requireApprovedOperator`. `doctorId`, `doctorName`, `clinicId`, `clinicName`, and `clinicAddress` are injected strictly from the verified database profile (never trusted from request payloads).
+
+- `GET /api/slots` — Range/date filtered (`date`, `dateFrom`, `dateTo` evaluated in `Asia/Dhaka`), `consultationMode`, `status`, sorted (`earliest | latest | fee_asc | fee_desc`), and paginated (`limit` up to 200 for calendar views).
+- `GET /api/slots/summary` — Optional `dateFrom`/`dateTo`; returns `{ todaySlots, availableSlots, bookedSlots, upcomingConsultations, heldSlots }`.
+- `GET /api/slots/:slotId` — Owner-verified slot retrieval (`403` across doctors).
+- `POST /api/slots` — Converts `Asia/Dhaka` (`UTC+06:00`) `date` + `startTime`–`endTime` into UTC ISO-8601; validates future time, same-day bounds, duration (10–240 min), fee, and supported doctor mode. Executes inside per-doctor serialized concurrency lock + MongoDB transaction + unique partial index:
+  - Exact duplicate -> `409 SLOT_ALREADY_EXISTS`
+  - Partial/contained/enclosing overlap across ALL modes -> `409 SLOT_OVERLAP`
+  - Adjacent back-to-back slots (`10:00–10:30` + `10:30–11:00`) -> Allowed (`201`)
+- `PATCH /api/slots/:slotId` — Owner-verified; excludes `:slotId` from overlap check; rejects `booked` (`409 SLOT_ALREADY_BOOKED`) and `held` (`409 SLOT_ON_HOLD`).
+- `DELETE /api/slots/:slotId` — Owner-verified; deletes `available` slots only (`409 SLOT_ALREADY_BOOKED` / `SLOT_ON_HOLD` otherwise).
+
+### Public Doctor Availability (`/api/doctors/:doctorId/availability*`)
+- `GET /api/doctors/:doctorId/availability?date=YYYY-MM-DD&mode=Online` — Returns public `AppointmentSlot[]` (past slots marked `'expired'`, active holds `'unavailable'`, expired holds `'available'`) plus `meta: { date, timezone: "Asia/Dhaka", nextAvailableDate }`.
+- `GET /api/doctors/:doctorId/availability/:slotId` — Returns single public `AppointmentSlot` (`404` if cancelled/unowned).
+- `GET /api/doctors/:doctorId/availability-summary?month=YYYY-MM&mode=Online` — Returns `{ month, availableDates, unavailableDates }` without N+1 queries.
 
 ---
 
-## 09. Planned Server Modules (Steps 05–10)
+## 09. Planned Server Modules (Steps 06–10)
 
-- **Step 05:** `/api/slots*`, `/api/doctors/:id/availability*`
 - **Step 06:** `/api/appointments*`, `/api/operator/appointments*`, `/api/admin/appointments*`
 - **Step 07:** `/api/payments*`, `/api/admin/transactions*`
 - **Step 08:** `/api/analytics/operator` (`$match`, `$group`, `$project`), `/api/analytics/patient`, `/api/admin/analytics`

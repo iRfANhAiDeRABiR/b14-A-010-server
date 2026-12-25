@@ -19,6 +19,7 @@ import {
   createProfileRouter,
   type ProfileRouterOptions,
 } from '../modules/profile/profile.route.js';
+import { createSlotRouter, type SlotRouterOptions } from '../modules/slots/slot.route.js';
 
 export interface ApiRouterOptions {
   checkDatabaseReadiness?: () => DatabaseReadinessState;
@@ -30,6 +31,7 @@ export interface ApiRouterOptions {
   clinicRouterOptions?: ClinicRouterOptions;
   doctorRouterOptions?: DoctorRouterOptions;
   homeRouterOptions?: HomeRouterOptions;
+  slotRouterOptions?: SlotRouterOptions;
 }
 
 export function createApiRouter(options: ApiRouterOptions = {}): Router {
@@ -48,9 +50,10 @@ export function createApiRouter(options: ApiRouterOptions = {}): Router {
   apiRouter.use('/departments', createPublicDepartmentRouter(options.departmentRouterOptions));
   apiRouter.use('/clinics', createClinicRouter(options.clinicRouterOptions));
   apiRouter.use('/doctors', createDoctorRouter(options.doctorRouterOptions));
+  apiRouter.use('/slots', createSlotRouter(options.slotRouterOptions));
 
-  // Future domain modules will be mounted here in Server Steps 05–09:
-  // /slots, /appointments, /payments, /analytics, /contact, /saved-specialists, /ai
+  // Future domain modules will be mounted here in Server Steps 06–09:
+  // /appointments, /payments, /analytics, /contact, /saved-specialists, /ai
 
   return apiRouter;
 }

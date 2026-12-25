@@ -1,6 +1,12 @@
 import { Router } from 'express';
 
 import { validateRequest } from '../../middlewares/validateRequest.js';
+import { createSlotController } from '../slots/slot.controller.js';
+import type { SlotServiceDependencies } from '../slots/slot.service.js';
+import {
+  doctorAvailabilityQuerySchema,
+  doctorMonthlyAvailabilityQuerySchema,
+} from '../slots/slot.validation.js';
 import { createDoctorController } from './doctor.controller.js';
 import type { DoctorServiceDependencies } from './doctor.service.js';
 import {
@@ -12,11 +18,13 @@ import {
 
 export interface DoctorRouterOptions {
   serviceDeps?: DoctorServiceDependencies;
+  slotServiceDeps?: SlotServiceDependencies;
 }
 
 export function createDoctorRouter(options: DoctorRouterOptions = {}): Router {
   const router = Router();
   const controller = createDoctorController(options.serviceDeps);
+  const slotController = createSlotController(options.slotServiceDeps);
 
   // Static segments must precede :doctorId param routes
   router.get(
@@ -37,6 +45,17 @@ export function createDoctorRouter(options: DoctorRouterOptions = {}): Router {
     '/:doctorId/related',
     validateRequest({ query: relatedDoctorsQuerySchema }),
     controller.getRelatedDoctors,
+  );
+  router.get(
+    '/:doctorId/availability',
+    validateRequest({ query: doctorAvailabilityQuerySchema }),
+    slotController.getPublicDoctorAvailability,
+  );
+  router.get('/:doctorId/availability/:slotId', slotController.getPublicDoctorSlotById);
+  router.get(
+    '/:doctorId/availability-summary',
+    validateRequest({ query: doctorMonthlyAvailabilityQuerySchema }),
+    slotController.getMonthlyAvailabilitySummary,
   );
 
   return router;

@@ -8,7 +8,7 @@ Backend REST API for **CareSync — Next-Gen Telehealth & Specialist Care Bookin
 
 This repository provides the Express API backend powering CareSync's role-based healthcare ecosystem (`patient`, `operator` doctor/clinic, `admin`), designed for exact compatibility with the Next.js App Router frontend.
 
-### Current Implementation Status (Server Step 04 of 10)
+### Current Implementation Status (Server Step 05 of 10)
 
 - **Step 01 (Foundation):** Strict ESM TypeScript (`NodeNext` -> `dist/`), Zod env validation, MongoDB Atlas connection manager, Helmet security headers, exact-origin credentialed CORS, cookie parser, baseline rate limiter, PII-redacting logger, centralized error handling, Zod request validation, server pagination utilities, graceful shutdown, and health endpoints.
 - **Step 02 (Authentication & Authorization):**
@@ -28,8 +28,13 @@ This repository provides the Express API backend powering CareSync's role-based 
   - Public clinics directory (`GET /api/clinics`, `GET /api/clinics/:clinicId`) with search, location, department, category filters, pagination, and strict clinic-affiliation `doctorCount`
   - Public specialist discovery (`GET /api/doctors`, `/api/doctors/featured`, `/api/doctors/suggestions`, `/api/doctors/locations`, `/api/doctors/:doctorId`, `/api/doctors/:doctorId/related`) implementing single compound query filtering, deterministic `_id: 1` tie-breaker sorting, server-side pagination, strict eligibility filtering, and privacy-safe projection
   - Aggregated homepage overview (`GET /api/home`) and idempotent catalog seeder (`npm run seed:catalog`)
+- **Step 05 (Doctor Scheduling & Overlapping Slot Prevention — Challenge 02):**
+  - Mongoose `ConsultationSlot` (`consultation_slots`) model with partial unique active-interval index and range/availability indexes
+  - Asia/Dhaka (`UTC+06:00`) date/time parser & UTC ISO-8601 storage (`src/utils/dhakaTime.ts`)
+  - Approved-operator schedule CRUD (`/api/slots`, `/api/slots/summary`, `/api/slots/:slotId`) with server-derived doctor/clinic identity, per-doctor atomic concurrency lock + MongoDB transaction wrapper, exact duplicate (`409 SLOT_ALREADY_EXISTS`) and cross-mode overlap (`409 SLOT_OVERLAP`) rejection, adjacent back-to-back support, and booked/held edit/delete guards
+  - Public doctor availability endpoints (`GET /api/doctors/:doctorId/availability`, `/:slotId`, `/availability-summary`)
 
-> Scheduling slots, appointment booking, SSLCommerz payments, analytics aggregations, and Gemini AI endpoints are **planned for Server Steps 05–10**.
+> Appointment booking, SSLCommerz payments, analytics aggregations, and Gemini AI endpoints are **planned for Server Steps 06–10**.
 
 ---
 
@@ -148,6 +153,8 @@ Local API server URL: **http://localhost:5000**
 | `GET`                   | `/api/doctors`                                       | Public                     | Compound filtered, sorted, paginated specialists (Ch. 4)   |
 | `GET`                   | `/api/doctors/{featured,suggestions,locations}`      | Public                     | Featured doctors, search autocomplete & active cities      |
 | `GET`                   | `/api/doctors/:doctorId` & `/:doctorId/related`      | Public                     | Public specialist profile & related department doctors     |
+| `GET`                   | `/api/doctors/:doctorId/availability*`               | Public                     | Daily slots, single slot & monthly availability summary    |
+| `GET/POST/PATCH/DELETE` | `/api/slots` & `/api/slots/{summary,:slotId}`        | Protected (`approved op`)  | Doctor schedule CRUD with atomic overlap prevention (Ch.2) |
 
 See **[docs/API_CONTRACT.md](docs/API_CONTRACT.md)** for validation schemas, cookie rules, CSRF design, and upcoming modules.
 
