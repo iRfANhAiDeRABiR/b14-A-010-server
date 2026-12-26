@@ -76,6 +76,20 @@ This repository provides the Express API backend powering CareSync's role-based 
 
 ---
 
+## Live Deployment & Demo Credentials
+
+- **Live Client Application (Vercel):** https://b14-a-010-client.vercel.app
+- **Live Backend API (Render):** https://b14-a-010-server.onrender.com
+- **Readiness Endpoint:** https://b14-a-010-server.onrender.com/api/health/ready
+
+| Role                  | Email                  | Password       |
+| --------------------- | ---------------------- | -------------- |
+| **Administrator**     | `admin@caresync.com`   | `Admin@1234`   |
+| **Doctor / Operator** | `doctor@caresync.com`  | `Doctor@1234`  |
+| **Patient**           | `patient@caresync.com` | `Patient@1234` |
+
+---
+
 ## GitHub Repositories
 
 - **Server Repository:** https://github.com/iRfANhAiDeRABiR/b14-A-010-server
@@ -214,10 +228,12 @@ See **[docs/API_CONTRACT.md](docs/API_CONTRACT.md)** for validation schemas, coo
 npm test
 ```
 
-All automated tests run cleanly via Vitest + Supertest with isolated in-memory repositories, temporary private storage directories (cleaned up automatically), and mocked external Google/ImgBB boundaries without requiring external secrets. Live MongoDB Atlas, Google OAuth, and ImgBB uploads remain pending external environment configuration.
+All 25 automated test suites (86 tests) run cleanly via Vitest + Supertest with isolated in-memory repositories, temporary private storage directories (cleaned up automatically), and mocked external provider boundaries without requiring external secrets.
 
 ---
 
-## Deployment Target
+## Deployment
 
-- **Backend Platform:** **Render** via [render.yaml](render.yaml) (`npm ci && npm run build` -> `npm start`, health check `/api/health`) — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for environment variables, MongoDB Atlas setup, and Vercel client proxy pairing (`API_ORIGIN`). Live deployment activation occurs once production environment secrets are entered in Render.
+- **Live Backend API (Render):** https://b14-a-010-server.onrender.com via [render.yaml](render.yaml) (`npm install && npm run build` -> `npm start`, health check `/api/health`)
+- **Live Frontend Proxy (Vercel):** https://b14-a-010-client.vercel.app (`API_ORIGIN=https://b14-a-010-server.onrender.com`)
+- **Database & Providers:** MongoDB Atlas (`caresync`), SSLCommerz Sandbox, OpenRouter AI (`nvidia/nemotron-3.5-super-vl:free`) with Gemini fallback, Google OAuth, and ImgBB server-side avatar uploads — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
