@@ -164,35 +164,64 @@ export interface ConsultationInvoiceDto {
 export type AdminTransactionStatusLabel =
   'Successful' | 'Pending' | 'Failed' | 'Cancelled' | 'Refunded';
 
+export interface AdminTransactionTimelineItemDto {
+  type: string;
+  label: string;
+  timestamp: string;
+}
+
 export interface AdminTransactionDto {
   id: string;
   transactionId: string;
+  bookingReference: string;
   paymentReference: string;
   invoiceNumber: string | null;
   appointmentId: string;
   appointmentReference: string;
+  patient: {
+    id: string;
+    name: string;
+    email: string | null;
+  };
+  doctor: {
+    id: string;
+    name: string;
+    department: string | null;
+  };
   patientName: string;
   patientEmail: string;
   doctorName: string;
   departmentName: string;
   amount: number;
   currency: string;
+  transactionStatus: AdminTransactionStatusLabel;
   status: AdminTransactionStatusLabel;
   paymentStatus: PaymentStatus;
+  gatewayOutcome: PaymentGatewayStatus;
   gatewayStatus: PaymentGatewayStatus;
+  verificationStatus: string;
   gateway: string;
   paymentMethod: string | null;
   receiptAvailable: boolean;
   paidAt: string | null;
+  verifiedAt: string | null;
   createdAt: string;
 }
 
 export interface AdminTransactionDetailsDto extends AdminTransactionDto {
+  gatewayReference: string | null;
   consultationFee: number;
+  serviceFee: number;
+  discount: number;
+  paymentMethodCategory: string | null;
+  appointmentStartAt: string | null;
+  consultationMode: ConsultationMode | null;
+  appointmentStatus: AppointmentStatus | null;
   additionalCharges: InvoiceAdditionalCharge[];
   totalPaid: number;
   isSandbox: boolean;
   issuedAt: string | null;
+  timeline: AdminTransactionTimelineItemDto[];
 }
 
 export interface AdminTransactionSummaryDto {

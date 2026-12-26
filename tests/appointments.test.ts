@@ -467,11 +467,19 @@ describe('Patient Appointment Booking, Atomic Collision Prevention (Challenge 02
     expect(listRes.body.counts).toMatchObject({ all: 1, upcoming: 1, pending_payment: 0 });
 
     // Admin global monitoring strips symptoms, medicalHistory, and meetingUrl
+    // and supplies nested patient/doctor/department DTOs required by the Admin UI
     const adminList = await request(harness.app)
       .get('/api/admin/appointments')
       .set('Cookie', [`caresync_access=${harness.admin.token}`]);
     expect(adminList.status).toBe(200);
     expect(adminList.body.summary).toMatchObject({ total: 1, confirmed: 1 });
+    expect(adminList.body.data[0]).toMatchObject({
+      bookingReference: expect.stringMatching(/^CS-APT-/),
+      fee: 1200,
+      patient: { id: harness.p1.user._id, name: 'Patient One', email: 'p1@test.com' },
+      doctor: { id: 'doctor-profile-1', name: 'Dr. Ayesha Rahman', isVerified: true },
+      department: { id: 'dept-cardiology', name: 'Cardiology', slug: 'cardiology' },
+    });
     expect(adminList.body.data[0].symptoms).toBeUndefined();
     expect(adminList.body.data[0].medicalHistory).toBeUndefined();
     expect(adminList.body.data[0].meetingUrl).toBeUndefined();
@@ -480,7 +488,17 @@ describe('Patient Appointment Booking, Atomic Collision Prevention (Challenge 02
       .get(`/api/admin/appointments/${aptId}`)
       .set('Cookie', [`caresync_access=${harness.admin.token}`]);
     expect(adminDetail.status).toBe(200);
+    expect(adminDetail.body.data).toMatchObject({
+      bookingReference: expect.stringMatching(/^CS-APT-/),
+      fee: 1200,
+      serviceFee: 0,
+      totalPayable: 1200,
+      patient: { name: 'Patient One' },
+      doctor: { name: 'Dr. Ayesha Rahman' },
+      department: { name: 'Cardiology' },
+    });
     expect(adminDetail.body.data.timeline.length).toBeGreaterThanOrEqual(3);
+    expect(adminDetail.body.data.timeline[0].type).toBe('created');
     expect(adminDetail.body.data.symptoms).toBeUndefined();
   });
 });

@@ -19,6 +19,7 @@ import type {
   AdminTransactionDto,
   AdminTransactionStatusLabel,
   AdminTransactionSummaryDto,
+  AdminTransactionTimelineItemDto,
   ConsultationInvoiceDto,
   PatientPaymentHistoryItemDto,
   PatientPaymentSummaryDto,
@@ -146,27 +147,59 @@ function serializeInvoice(payment: StoredPaymentRecord): ConsultationInvoiceDto 
   };
 }
 
+function mapVerificationStatus(
+  payment: StoredPaymentRecord,
+  transactionStatus: AdminTransactionStatusLabel,
+): string {
+  if (payment.gatewayStatus === 'REQUIRES_RECONCILIATION') {
+    return 'Requires Reconciliation';
+  }
+  if (payment.paymentStatus === 'Paid' && payment.gatewayStatus === 'SUCCESS') {
+    return 'Server Verified';
+  }
+  return transactionStatus;
+}
+
 function serializeAdminTransaction(payment: StoredPaymentRecord): AdminTransactionDto {
+  const transactionStatus = mapAdminTransactionStatus(payment);
+  const paidAtIso = toNullableIso(payment.paidAt);
+
   return {
     id: String(payment._id),
     transactionId: payment.transactionId,
+    bookingReference: payment.appointmentReference,
     paymentReference: payment.paymentReference,
     invoiceNumber: payment.invoiceNumber ?? null,
     appointmentId: String(payment.appointmentId),
     appointmentReference: payment.appointmentReference,
+    patient: {
+      id: String(payment.patientId),
+      name: payment.patientName,
+      email: payment.patientEmail ?? null,
+    },
+    doctor: {
+      id: String(payment.doctorId),
+      name: payment.doctorName,
+      department: payment.departmentName ?? null,
+    },
     patientName: payment.patientName,
     patientEmail: payment.patientEmail,
     doctorName: payment.doctorName,
     departmentName: payment.departmentName,
     amount: payment.amount,
     currency: payment.currency || DOMAIN_CONVENTIONS.CURRENCY,
-    status: mapAdminTransactionStatus(payment),
+    transactionStatus,
+    status: transactionStatus,
     paymentStatus: payment.paymentStatus,
+    gatewayOutcome: payment.gatewayStatus,
     gatewayStatus: payment.gatewayStatus,
+    verificationStatus: mapVerificationStatus(payment, transactionStatus),
     gateway: payment.gatewayProvider || 'SSLCommerz',
     paymentMethod: payment.paymentMethod ?? null,
     receiptAvailable: isInvoiceEligible(payment),
-    paidAt: toNullableIso(payment.paidAt),
+    paidAt: paidAtIso,
+    verifiedAt:
+      payment.paymentStatus === 'Paid' && payment.gatewayStatus === 'SUCCESS' ? paidAtIso : null,
     createdAt: toIso(payment.createdAt),
   };
 }
@@ -510,13 +543,65 @@ export function createPaymentHistoryService(deps: PaymentHistoryServiceDependenc
         throw AppError.notFound('Transaction record not found.', ERROR_CODES.NOT_FOUND);
       }
 
+      const appointment = await repo.findAppointmentById(String(payment.appointmentId));
+      const base = serializeAdminTransaction(payment);
+      const timeline: AdminTransactionTimelineItemDto[] = [
+        {
+          type: 'initiated',
+          label: `Payment session initiated via ${base.gateway}`,
+          timestamp: base.createdAt,
+        },
+      ];
+
+      if (payment.paidAt && payment.paymentStatus === 'Paid') {
+        timeline.push({
+          type: 'verified',
+          label:
+            payment.gatewayStatus === 'REQUIRES_RECONCILIATION'
+              ? 'Payment flagged for administrative reconciliation'
+              : 'Payment verified server-side via gateway validation',
+          timestamp: toIso(payment.paidAt),
+        });
+      } else if (payment.gatewayStatus === 'FAILED') {
+        timeline.push({
+          type: 'failed',
+          label: 'Payment attempt failed at gateway',
+          timestamp: toIso(payment.updatedAt ?? payment.createdAt),
+        });
+      } else if (payment.gatewayStatus === 'CANCELLED' || payment.gatewayStatus === 'EXPIRED') {
+        timeline.push({
+          type: 'cancelled',
+          label:
+            payment.gatewayStatus === 'EXPIRED'
+              ? 'Payment session expired'
+              : 'Payment cancelled before completion',
+          timestamp: toIso(payment.updatedAt ?? payment.createdAt),
+        });
+      }
+
+      if (payment.issuedAt && payment.invoiceNumber) {
+        timeline.push({
+          type: 'invoice_issued',
+          label: `Consultation invoice ${payment.invoiceNumber} issued`,
+          timestamp: toIso(payment.issuedAt),
+        });
+      }
+
       return {
-        ...serializeAdminTransaction(payment),
+        ...base,
+        gatewayReference: payment.paymentReference,
         consultationFee: payment.consultationFee,
+        serviceFee: 0,
+        discount: 0,
+        paymentMethodCategory: payment.paymentMethod ?? null,
+        appointmentStartAt: toNullableIso(payment.appointmentStartAt),
+        consultationMode: payment.consultationMode ?? null,
+        appointmentStatus: appointment?.appointmentStatus ?? null,
         additionalCharges: payment.additionalCharges ?? [],
         totalPaid: payment.paymentStatus === 'Paid' ? payment.totalPaid || payment.amount : 0,
         isSandbox: Boolean(payment.isSandbox),
         issuedAt: toNullableIso(payment.issuedAt),
+        timeline,
       };
     },
   };

@@ -414,7 +414,36 @@ describe('Patient Payment History, Official PDFKit Receipts & Admin Transaction 
       refundedCount: 0,
       currency: 'BDT',
     });
+    expect(adminList.body.data[0]).toMatchObject({
+      transactionId: 'CS-SSL-20261227-PAID01',
+      bookingReference: 'CS-APT-100001',
+      transactionStatus: 'Successful',
+      gatewayOutcome: 'SUCCESS',
+      verificationStatus: 'Server Verified',
+      patient: { id: harness.p1.user._id, name: 'Nusrat Jahan', email: 'nusrat@test.com' },
+      doctor: { id: 'doc-1', name: 'Dr. Ayesha Rahman', department: 'Cardiology' },
+    });
     expect(adminList.body.data[0].valId).toBeUndefined();
+    expect(adminList.body.data[0].bankTranId).toBeUndefined();
+
+    const adminDetail = await request(harness.app)
+      .get('/api/admin/transactions/pay-paid-curr')
+      .set('Cookie', [`caresync_access=${harness.admin.token}`]);
+    expect(adminDetail.status).toBe(200);
+    expect(adminDetail.body.data).toMatchObject({
+      bookingReference: 'CS-APT-100001',
+      transactionStatus: 'Successful',
+      gatewayReference: 'CS-REF-PAID01',
+      serviceFee: 0,
+      discount: 0,
+      appointmentStatus: 'Confirmed',
+      patient: { name: 'Nusrat Jahan' },
+      doctor: { name: 'Dr. Ayesha Rahman', department: 'Cardiology' },
+    });
+    expect(Array.isArray(adminDetail.body.data.timeline)).toBe(true);
+    expect(adminDetail.body.data.timeline.length).toBeGreaterThanOrEqual(2);
+    expect(adminDetail.body.data.valId).toBeUndefined();
+    expect(adminDetail.body.data.bankTranId).toBeUndefined();
 
     const adminReceipt = await request(harness.app)
       .get('/api/payments/pay-paid-curr/receipt')

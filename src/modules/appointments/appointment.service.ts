@@ -535,16 +535,45 @@ export function serializeAppointmentRecord(
  * from Administrator operational monitoring endpoints.
  */
 function serializeAdminAppointment(apt: StoredAppointmentRecord): AdminAppointmentDto {
+  const doctorId = typeof apt.doctorId === 'string' ? apt.doctorId : apt.doctorId.toString();
+  const patientId = typeof apt.patientId === 'string' ? apt.patientId : apt.patientId.toString();
+  const departmentSlug =
+    apt.departmentSlug ??
+    (apt.departmentName ? apt.departmentName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : null);
+
   return {
     id: typeof apt._id === 'string' ? apt._id : apt._id.toString(),
+    bookingReference: apt.appointmentReference,
     appointmentReference: apt.appointmentReference,
+    patient: {
+      id: patientId,
+      name: apt.patientName,
+      email: apt.patientEmail ?? null,
+      profileImage: apt.patientProfileImage ?? null,
+    },
+    doctor: {
+      id: doctorId,
+      name: apt.doctorName,
+      profileImage: apt.doctorProfileImage ?? null,
+      professionalTitle: apt.doctorQualifications?.[0] ?? null,
+      specialty: apt.departmentName,
+      registrationNumber: apt.doctorRegistrationNumber ?? null,
+      clinicName: apt.clinicName ?? null,
+      isVerified: Boolean(apt.doctorIsVerified),
+    },
+    department: {
+      id: apt.departmentId,
+      name: apt.departmentName,
+      slug: departmentSlug,
+    },
     patientName: apt.patientName,
     patientEmail: apt.patientEmail,
-    doctorId: typeof apt.doctorId === 'string' ? apt.doctorId : apt.doctorId.toString(),
+    doctorId,
     doctorName: apt.doctorName,
     departmentName: apt.departmentName,
     clinicName: apt.clinicName ?? null,
     consultationMode: apt.consultationMode,
+    fee: apt.consultationFee,
     consultationFee: apt.consultationFee,
     currency: apt.currency || DOMAIN_CONVENTIONS.CURRENCY,
     startAt: toIso(apt.startAt),
@@ -562,20 +591,45 @@ function serializeAdminAppointmentDetails(
   apt: StoredAppointmentRecord,
 ): AdminAppointmentDetailsDto {
   const timeline: AdminAppointmentTimelineItemDto[] = [
-    { label: 'Booking created', timestamp: toIso(apt.createdAt) },
+    { type: 'created', label: 'Booking created', timestamp: toIso(apt.createdAt) },
   ];
-  if (apt.paidAt) timeline.push({ label: 'Payment verified', timestamp: toIso(apt.paidAt) });
-  if (apt.confirmedAt)
-    timeline.push({ label: 'Appointment confirmed', timestamp: toIso(apt.confirmedAt) });
-  if (apt.startedAt)
-    timeline.push({ label: 'Consultation started', timestamp: toIso(apt.startedAt) });
-  if (apt.completedAt)
-    timeline.push({ label: 'Consultation completed', timestamp: toIso(apt.completedAt) });
-  if (apt.cancelledAt)
-    timeline.push({ label: 'Appointment cancelled', timestamp: toIso(apt.cancelledAt) });
+  if (apt.paidAt) {
+    timeline.push({ type: 'paid', label: 'Payment verified', timestamp: toIso(apt.paidAt) });
+  }
+  if (apt.confirmedAt) {
+    timeline.push({
+      type: 'confirmed',
+      label: 'Appointment confirmed',
+      timestamp: toIso(apt.confirmedAt),
+    });
+  }
+  if (apt.startedAt) {
+    timeline.push({
+      type: 'started',
+      label: 'Consultation started',
+      timestamp: toIso(apt.startedAt),
+    });
+  }
+  if (apt.completedAt) {
+    timeline.push({
+      type: 'completed',
+      label: 'Consultation completed',
+      timestamp: toIso(apt.completedAt),
+    });
+  }
+  if (apt.cancelledAt) {
+    timeline.push({
+      type: 'cancelled',
+      label: 'Appointment cancelled',
+      timestamp: toIso(apt.cancelledAt),
+    });
+  }
 
   return {
     ...serializeAdminAppointment(apt),
+    serviceFee: 0,
+    totalPayable: apt.consultationFee,
+    transactionReference: apt.paymentReference ?? apt.transactionId ?? null,
     timeline,
     paidAt: toNullableIso(apt.paidAt),
     confirmedAt: toNullableIso(apt.confirmedAt),

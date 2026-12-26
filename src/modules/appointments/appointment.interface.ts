@@ -159,9 +159,37 @@ export interface AppointmentMeetingAccessDto {
   message: string;
 }
 
+export interface AdminAppointmentPatientSummaryDto {
+  id: string;
+  name: string;
+  email: string | null;
+  profileImage: string | null;
+}
+
+export interface AdminAppointmentDoctorSummaryDto {
+  id: string;
+  name: string;
+  profileImage: string | null;
+  professionalTitle: string | null;
+  specialty: string | null;
+  registrationNumber: string | null;
+  clinicName: string | null;
+  isVerified: boolean;
+}
+
+export interface AdminAppointmentDepartmentSummaryDto {
+  id: string;
+  name: string;
+  slug: string | null;
+}
+
 export interface AdminAppointmentDto {
   id: string;
+  bookingReference: string;
   appointmentReference: string;
+  patient: AdminAppointmentPatientSummaryDto;
+  doctor: AdminAppointmentDoctorSummaryDto;
+  department: AdminAppointmentDepartmentSummaryDto;
   patientName: string;
   patientEmail: string;
   doctorId: string;
@@ -169,6 +197,7 @@ export interface AdminAppointmentDto {
   departmentName: string;
   clinicName: string | null;
   consultationMode: ConsultationMode;
+  fee: number;
   consultationFee: number;
   currency: string;
   startAt: string;
@@ -182,11 +211,15 @@ export interface AdminAppointmentDto {
 }
 
 export interface AdminAppointmentTimelineItemDto {
+  type: string;
   label: string;
   timestamp: string;
 }
 
 export interface AdminAppointmentDetailsDto extends AdminAppointmentDto {
+  serviceFee: number;
+  totalPayable: number;
+  transactionReference: string | null;
   timeline: AdminAppointmentTimelineItemDto[];
   paidAt: string | null;
   confirmedAt: string | null;
