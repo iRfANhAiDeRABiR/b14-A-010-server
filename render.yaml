@@ -17,11 +17,11 @@ services:
       - key: TRUST_PROXY
         value: 'true'
       - key: CLIENT_URL
-        value: https://caresync-health.vercel.app
+        value: https://b14-a-010-client.vercel.app
       - key: ALLOWED_ORIGINS
-        value: https://caresync-health.vercel.app
+        value: https://b14-a-010-client.vercel.app,https://caresync-health.vercel.app
       - key: SERVER_URL
-        sync: false
+        value: https://b14-a-010-server.onrender.com
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
