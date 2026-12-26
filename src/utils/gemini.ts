@@ -198,22 +198,40 @@ export async function generateOpenRouterHealthGuidance(
   const timer = setTimeout(() => controller.abort(), AI_PROVIDER_TIMEOUT_MS);
 
   try {
-    const response = await fetch(OPENROUTER_CHAT_COMPLETIONS_URL, {
+    const requestHeaders = {
+      Authorization: `Bearer ${params.apiKey.trim()}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': params.refererUrl || 'https://caresync-health.vercel.app',
+      'X-Title': 'CareSync AI Health Assistant',
+    };
+
+    const basePayload = {
+      model: params.model.trim() || 'nvidia/nemotron-3.5-super-vl:free',
+      messages,
+      temperature: 0.3,
+      max_tokens: 750,
+    };
+
+    // Disable hidden chain-of-thought reasoning by default for snappy (<5s) patient chat responses;
+    // gracefully fall back to standard payload if a non-reasoning model rejects the `reasoning` field.
+    let response = await fetch(OPENROUTER_CHAT_COMPLETIONS_URL, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${params.apiKey.trim()}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': params.refererUrl || 'https://caresync-health.vercel.app',
-        'X-Title': 'CareSync AI Health Assistant',
-      },
+      headers: requestHeaders,
       body: JSON.stringify({
-        model: params.model.trim() || 'nvidia/nemotron-3.5-super-vl:free',
-        messages,
-        temperature: 0.3,
-        max_tokens: 1600,
+        ...basePayload,
+        reasoning: { enabled: false },
       }),
       signal: controller.signal,
     });
+
+    if (response.status === 400) {
+      response = await fetch(OPENROUTER_CHAT_COMPLETIONS_URL, {
+        method: 'POST',
+        headers: requestHeaders,
+        body: JSON.stringify(basePayload),
+        signal: controller.signal,
+      });
+    }
 
     if (response.status === 429) {
       throw new AppError(
