@@ -50,6 +50,10 @@ services:
         sync: false
       - key: SSLCOMMERZ_IS_LIVE
         value: 'false'
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: nvidia/nemotron-3.5-super-vl:free
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

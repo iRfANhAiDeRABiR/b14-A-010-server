@@ -15,6 +15,11 @@ export interface GeminiHealthGuidanceRequest {
   history: GeminiChatTurn[];
   language: 'en' | 'bn';
   availableDepartmentSlugs: Array<{ slug: string; name: string }>;
+  refererUrl?: string;
+}
+
+export interface OpenRouterHealthGuidanceRequest extends GeminiHealthGuidanceRequest {
+  refererUrl?: string;
 }
 
 export interface GeminiHealthGuidanceOutput {
@@ -26,7 +31,8 @@ export interface GeminiHealthGuidanceOutput {
   followUpQuestions: string[];
 }
 
-const GEMINI_TIMEOUT_MS = 25_000;
+const AI_PROVIDER_TIMEOUT_MS = 26_000;
+const OPENROUTER_CHAT_COMPLETIONS_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 const VALID_URGENCY_SET = new Set<AiUrgencyLevel>([
   'routine',
@@ -79,8 +85,196 @@ function buildSystemInstruction(
     `4. For non-emergency concerns, choose at most one matching department slug strictly from this verified list: [${deptList || 'general-medicine (General Medicine)'}], or null if unclear.`,
     '5. Never invent doctor names, fees, phone numbers, or slot times.',
     `6. ${langRule}`,
-    '7. Output ONLY valid JSON matching: {"reply": string, "urgency": "routine"|"prompt"|"urgent"|"emergency"|"unknown", "safetyGuidance": string|null, "suggestedDepartmentSlug": string|null, "departmentReason": string|null, "followUpQuestions": string[]}.',
+    '7. Output ONLY a compact valid JSON object (no markdown fences, no extra prose outside JSON) matching: {"reply": string, "urgency": "routine"|"prompt"|"urgent"|"emergency"|"unknown", "safetyGuidance": string|null, "suggestedDepartmentSlug": string|null, "departmentReason": string|null, "followUpQuestions": string[]}.',
   ].join('\n');
+}
+
+export function parseStructuredHealthGuidance(rawText: string): GeminiHealthGuidanceOutput {
+  const withoutThink = rawText.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const unfenced = withoutThink
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = JSON.parse(unfenced) as Record<string, unknown>;
+  } catch {
+    const firstBrace = unfenced.indexOf('{');
+    const lastBrace = unfenced.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        parsed = JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)) as Record<string, unknown>;
+      } catch {
+        parsed = null;
+      }
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    return {
+      reply:
+        unfenced ||
+        'Please consider consulting a qualified medical specialist for personalized guidance.',
+      urgency: 'routine',
+      safetyGuidance: null,
+      suggestedDepartmentSlug: null,
+      departmentReason: null,
+      followUpQuestions: [],
+    };
+  }
+
+  const rawUrgency = String(parsed.urgency ?? 'routine').toLowerCase() as AiUrgencyLevel;
+  const urgency: AiUrgencyLevel = VALID_URGENCY_SET.has(rawUrgency) ? rawUrgency : 'unknown';
+
+  return {
+    reply:
+      typeof parsed.reply === 'string' && parsed.reply.trim()
+        ? parsed.reply.trim()
+        : 'Please consider consulting a qualified medical specialist for personalized guidance.',
+    urgency,
+    safetyGuidance:
+      typeof parsed.safetyGuidance === 'string' && parsed.safetyGuidance.trim()
+        ? parsed.safetyGuidance.trim()
+        : null,
+    suggestedDepartmentSlug:
+      typeof parsed.suggestedDepartmentSlug === 'string' && parsed.suggestedDepartmentSlug.trim()
+        ? parsed.suggestedDepartmentSlug.trim().toLowerCase()
+        : null,
+    departmentReason:
+      typeof parsed.departmentReason === 'string' && parsed.departmentReason.trim()
+        ? parsed.departmentReason.trim()
+        : null,
+    followUpQuestions: Array.isArray(parsed.followUpQuestions)
+      ? parsed.followUpQuestions
+          .filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
+          .slice(0, 3)
+      : [],
+  };
+}
+
+function extractOpenRouterMessageText(
+  content: string | Array<{ type?: string; text?: string }> | null | undefined,
+): string {
+  if (typeof content === 'string') {
+    return content.trim();
+  }
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+      .join('\n')
+      .trim();
+  }
+  return '';
+}
+
+export async function generateOpenRouterHealthGuidance(
+  params: OpenRouterHealthGuidanceRequest,
+): Promise<GeminiHealthGuidanceOutput> {
+  if (!params.apiKey.trim()) {
+    throw new AppError(
+      503,
+      'CareSync AI Health Assistant is currently unavailable because AI provider credentials are not configured.',
+      ERROR_CODES.SERVICE_UNAVAILABLE,
+    );
+  }
+
+  const messages = [
+    {
+      role: 'system' as const,
+      content: buildSystemInstruction(params.availableDepartmentSlugs, params.language),
+    },
+    ...params.history.slice(-10).map((turn) => ({
+      role: turn.role,
+      content: turn.content,
+    })),
+    {
+      role: 'user' as const,
+      content: params.message,
+    },
+  ];
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AI_PROVIDER_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(OPENROUTER_CHAT_COMPLETIONS_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${params.apiKey.trim()}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': params.refererUrl || 'https://caresync-health.vercel.app',
+        'X-Title': 'CareSync AI Health Assistant',
+      },
+      body: JSON.stringify({
+        model: params.model.trim() || 'nvidia/nemotron-3.5-super-vl:free',
+        messages,
+        temperature: 0.3,
+        max_tokens: 1600,
+      }),
+      signal: controller.signal,
+    });
+
+    if (response.status === 429) {
+      throw new AppError(
+        429,
+        'AI assistant rate limit reached. Please wait a moment and try again.',
+        ERROR_CODES.RATE_LIMITED,
+      );
+    }
+
+    if (response.status === 401 || response.status === 402 || response.status === 403) {
+      throw new AppError(
+        503,
+        'CareSync AI Health Assistant provider authorization failed. Please contact support.',
+        ERROR_CODES.SERVICE_UNAVAILABLE,
+      );
+    }
+
+    if (!response.ok) {
+      throw new AppError(
+        502,
+        'AI health guidance service temporarily failed. Please try again or browse verified specialists.',
+        ERROR_CODES.SERVICE_UNAVAILABLE,
+      );
+    }
+
+    const raw = (await response.json()) as {
+      choices?: Array<{
+        message?: {
+          content?: string | Array<{ type?: string; text?: string }> | null;
+        };
+      }>;
+    };
+
+    const rawText = extractOpenRouterMessageText(raw.choices?.[0]?.message?.content);
+
+    if (!rawText) {
+      throw new AppError(
+        502,
+        'AI assistant returned an empty response. Please try again.',
+        ERROR_CODES.SERVICE_UNAVAILABLE,
+      );
+    }
+
+    return parseStructuredHealthGuidance(rawText);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new AppError(
+        408,
+        'AI assistant request timed out. Please try again.',
+        ERROR_CODES.SERVICE_UNAVAILABLE,
+      );
+    }
+    throw new AppError(
+      502,
+      'Unable to connect to the AI health guidance provider.',
+      ERROR_CODES.SERVICE_UNAVAILABLE,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function generateGeminiHealthGuidance(
@@ -89,7 +283,7 @@ export async function generateGeminiHealthGuidance(
   if (!params.apiKey.trim()) {
     throw new AppError(
       503,
-      'CareSync AI Health Assistant is currently unavailable because Gemini credentials are not configured.',
+      'CareSync AI Health Assistant is currently unavailable because AI provider credentials are not configured.',
       ERROR_CODES.SERVICE_UNAVAILABLE,
     );
   }
@@ -108,7 +302,7 @@ export async function generateGeminiHealthGuidance(
   ];
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), AI_PROVIDER_TIMEOUT_MS);
 
   try {
     const response = await fetch(endpoint, {
@@ -159,51 +353,7 @@ export async function generateGeminiHealthGuidance(
       );
     }
 
-    let parsed: Record<string, unknown>;
-    try {
-      const cleaned = rawText
-        .replace(/^```json\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
-      parsed = JSON.parse(cleaned) as Record<string, unknown>;
-    } catch {
-      return {
-        reply: rawText,
-        urgency: 'routine',
-        safetyGuidance: null,
-        suggestedDepartmentSlug: null,
-        departmentReason: null,
-        followUpQuestions: [],
-      };
-    }
-
-    const rawUrgency = String(parsed.urgency ?? 'routine').toLowerCase() as AiUrgencyLevel;
-    const urgency: AiUrgencyLevel = VALID_URGENCY_SET.has(rawUrgency) ? rawUrgency : 'unknown';
-
-    return {
-      reply:
-        typeof parsed.reply === 'string' && parsed.reply.trim()
-          ? parsed.reply.trim()
-          : 'Please consider consulting a qualified medical specialist for personalized guidance.',
-      urgency,
-      safetyGuidance:
-        typeof parsed.safetyGuidance === 'string' && parsed.safetyGuidance.trim()
-          ? parsed.safetyGuidance.trim()
-          : null,
-      suggestedDepartmentSlug:
-        typeof parsed.suggestedDepartmentSlug === 'string' && parsed.suggestedDepartmentSlug.trim()
-          ? parsed.suggestedDepartmentSlug.trim().toLowerCase()
-          : null,
-      departmentReason:
-        typeof parsed.departmentReason === 'string' && parsed.departmentReason.trim()
-          ? parsed.departmentReason.trim()
-          : null,
-      followUpQuestions: Array.isArray(parsed.followUpQuestions)
-        ? parsed.followUpQuestions
-            .filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
-            .slice(0, 3)
-        : [],
-    };
+    return parseStructuredHealthGuidance(rawText);
   } catch (error) {
     if (error instanceof AppError) throw error;
     if (error instanceof Error && error.name === 'AbortError') {

@@ -127,26 +127,28 @@ Local API server URL: **http://localhost:5000**
 
 ## Environment Variables
 
-| Variable                                            | Required | Default                       | Description                                                          |
-| --------------------------------------------------- | -------- | ----------------------------- | -------------------------------------------------------------------- |
-| `NODE_ENV`                                          | Yes      | `development`                 | `development` \| `test` \| `production`                              |
-| `PORT`                                              | No       | `5000`                        | HTTP server port                                                     |
-| `MONGODB_URI`                                       | Yes      | —                             | MongoDB Atlas connection URI                                         |
-| `CLIENT_URL`                                        | Yes      | `http://localhost:3000`       | Primary trusted frontend origin                                      |
-| `ALLOWED_ORIGINS`                                   | No       | `CLIENT_URL`                  | Comma-separated exact CORS origin allowlist                          |
-| `JWT_SECRET`                                        | Yes      | —                             | High-entropy HS256 signing key (`>= 32` characters)                  |
-| `JWT_EXPIRES_IN`                                    | No       | `7d`                          | JWT access token expiration duration                                 |
-| `AUTH_COOKIE_NAME`                                  | No       | `caresync_access`             | HttpOnly authentication cookie name                                  |
-| `AUTH_COOKIE_MAX_AGE_DAYS`                          | No       | `7`                           | Cookie expiration duration in days                                   |
-| `AUTH_COOKIE_SAMESITE`                              | No       | `lax`                         | `lax` \| `strict` \| `none`                                          |
-| `GOOGLE_CLIENT_ID`                                  | Optional | `""`                          | Google OAuth Web Client ID (Google login returns `503` if unset)     |
-| `IMGBB_API_KEY`                                     | Optional | `""`                          | Server-only ImgBB API key for public avatar uploads (`503` if unset) |
-| `PRIVATE_UPLOAD_DIR`                                | Optional | `storage/private-credentials` | Local directory for private doctor verification documents            |
-| `DEMO_SEED_ENABLED` / `DEMO_*`                      | Optional | `false`                       | Isolated non-production demo account seeding variables               |
-| `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | Optional | `""`                          | Server-only SSLCommerz sandbox/live credentials (`503` if unset)     |
-| `SSLCOMMERZ_IS_LIVE`                                | Optional | `false`                       | `false` (`sandbox.sslcommerz.com`) \| `true` (`securepay...`)        |
-| `GEMINI_API_KEY`                                    | Optional | `""`                          | Server-only Google Gemini API key (`503` if unset)                   |
-| `GEMINI_MODEL`                                      | Optional | `gemini-2.5-flash`            | Gemini model identifier for AI Health Assistant                      |
+| Variable                                            | Required | Default                             | Description                                                          |
+| --------------------------------------------------- | -------- | ----------------------------------- | -------------------------------------------------------------------- |
+| `NODE_ENV`                                          | Yes      | `development`                       | `development` \| `test` \| `production`                              |
+| `PORT`                                              | No       | `5000`                              | HTTP server port                                                     |
+| `MONGODB_URI`                                       | Yes      | —                                   | MongoDB Atlas connection URI                                         |
+| `CLIENT_URL`                                        | Yes      | `http://localhost:3000`             | Primary trusted frontend origin                                      |
+| `ALLOWED_ORIGINS`                                   | No       | `CLIENT_URL`                        | Comma-separated exact CORS origin allowlist                          |
+| `JWT_SECRET`                                        | Yes      | —                                   | High-entropy HS256 signing key (`>= 32` characters)                  |
+| `JWT_EXPIRES_IN`                                    | No       | `7d`                                | JWT access token expiration duration                                 |
+| `AUTH_COOKIE_NAME`                                  | No       | `caresync_access`                   | HttpOnly authentication cookie name                                  |
+| `AUTH_COOKIE_MAX_AGE_DAYS`                          | No       | `7`                                 | Cookie expiration duration in days                                   |
+| `AUTH_COOKIE_SAMESITE`                              | No       | `lax`                               | `lax` \| `strict` \| `none`                                          |
+| `GOOGLE_CLIENT_ID`                                  | Optional | `""`                                | Google OAuth Web Client ID (Google login returns `503` if unset)     |
+| `IMGBB_API_KEY`                                     | Optional | `""`                                | Server-only ImgBB API key for public avatar uploads (`503` if unset) |
+| `PRIVATE_UPLOAD_DIR`                                | Optional | `storage/private-credentials`       | Local directory for private doctor verification documents            |
+| `DEMO_SEED_ENABLED` / `DEMO_*`                      | Optional | `false`                             | Isolated non-production demo account seeding variables               |
+| `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | Optional | `""`                                | Server-only SSLCommerz sandbox/live credentials (`503` if unset)     |
+| `SSLCOMMERZ_IS_LIVE`                                | Optional | `false`                             | `false` (`sandbox.sslcommerz.com`) \| `true` (`securepay...`)        |
+| `OPENROUTER_API_KEY`                                | Optional | `""`                                | Server-only OpenRouter API key (primary AI assistant provider)       |
+| `OPENROUTER_MODEL`                                  | Optional | `nvidia/nemotron-3.5-super-vl:free` | OpenRouter model slug for AI Health Assistant                        |
+| `GEMINI_API_KEY`                                    | Optional | `""`                                | Server-only Google Gemini API key (fallback if OpenRouter is unset)  |
+| `GEMINI_MODEL`                                      | Optional | `gemini-2.5-flash`                  | Gemini model identifier for AI Health Assistant fallback             |
 
 ---
 

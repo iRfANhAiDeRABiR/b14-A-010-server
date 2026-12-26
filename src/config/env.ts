@@ -32,6 +32,8 @@ export interface ServerEnvConfig {
   sslcommerzStoreId: string;
   sslcommerzStorePassword: string;
   sslcommerzIsLive: boolean;
+  openrouterApiKey: string;
+  openrouterModel: string;
   geminiApiKey: string;
   geminiModel: string;
 }
@@ -210,6 +212,10 @@ const rawEnvSchema = z.object({
   SSLC_STORE_PASSWORD: z.string().trim().optional(),
   SSLCOMMERZ_IS_LIVE: z.string().trim().optional(),
   SSLC_SANDBOX: z.string().trim().optional(),
+  OPENROUTER_API_KEY: z.string().trim().optional(),
+  openrouter_api_key: z.string().trim().optional(),
+  OPENROUTER_MODEL: z.string().trim().optional(),
+  openrouter_model: z.string().trim().optional(),
   GEMINI_API_KEY: z
     .string()
     .trim()
@@ -281,6 +287,9 @@ export function parseEnvConfig(rawEnv: Record<string, string | undefined>): Serv
     sslcommerzIsLive:
       data.SSLCOMMERZ_IS_LIVE?.toLowerCase() === 'true' ||
       data.SSLC_SANDBOX?.toLowerCase() === 'false',
+    openrouterApiKey: data.OPENROUTER_API_KEY || data.openrouter_api_key || '',
+    openrouterModel:
+      data.OPENROUTER_MODEL || data.openrouter_model || 'nvidia/nemotron-3.5-super-vl:free',
     geminiApiKey: data.GEMINI_API_KEY,
     geminiModel: data.GEMINI_MODEL,
   };

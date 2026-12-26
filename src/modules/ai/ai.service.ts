@@ -1,10 +1,13 @@
 import crypto from 'node:crypto';
 
 import { getEnv } from '../../config/env.js';
+import { ERROR_CODES } from '../../constants/app.constants.js';
+import { AppError } from '../../errors/AppError.js';
 import {
   detectEmergencyRedFlags,
   EMERGENCY_SAFETY_GUIDANCE,
   generateGeminiHealthGuidance,
+  generateOpenRouterHealthGuidance,
   MEDICAL_SAFETY_DISCLAIMER,
   type AiUrgencyLevel,
   type GeminiHealthGuidanceOutput,
@@ -40,23 +43,53 @@ export interface AiChatResponseDto {
   createdAt: string;
 }
 
+export interface AiProviderConfig {
+  openrouterApiKey?: string;
+  openrouterModel?: string;
+  geminiApiKey?: string;
+  geminiModel?: string;
+  clientUrl?: string;
+}
+
 export interface AiServiceDependencies {
   departmentServiceDeps?: DepartmentServiceDependencies;
   doctorServiceDeps?: DoctorServiceDependencies;
   generateGuidance?: (params: GeminiHealthGuidanceRequest) => Promise<GeminiHealthGuidanceOutput>;
+  generateOpenRouterGuidance?: (
+    params: GeminiHealthGuidanceRequest,
+  ) => Promise<GeminiHealthGuidanceOutput>;
+  getAiConfig?: () => AiProviderConfig;
   getGeminiConfig?: () => { apiKey: string; model: string };
 }
 
 export function createAiService(deps: AiServiceDependencies = {}) {
   const departmentService = createDepartmentService(deps.departmentServiceDeps);
   const doctorService = createDoctorService(deps.doctorServiceDeps);
-  const generateGuidance = deps.generateGuidance ?? generateGeminiHealthGuidance;
-  const getGeminiConfig =
-    deps.getGeminiConfig ??
-    (() => {
-      const env = getEnv();
-      return { apiKey: env.geminiApiKey, model: env.geminiModel };
-    });
+  const generateOpenRouter = deps.generateOpenRouterGuidance ?? generateOpenRouterHealthGuidance;
+  const generateGemini = deps.generateGuidance ?? generateGeminiHealthGuidance;
+
+  const resolveProviderConfig = (): AiProviderConfig => {
+    if (deps.getAiConfig) {
+      return deps.getAiConfig();
+    }
+    if (deps.getGeminiConfig) {
+      const legacy = deps.getGeminiConfig();
+      return {
+        openrouterApiKey: '',
+        openrouterModel: '',
+        geminiApiKey: legacy.apiKey,
+        geminiModel: legacy.model,
+      };
+    }
+    const env = getEnv();
+    return {
+      openrouterApiKey: env.openrouterApiKey,
+      openrouterModel: env.openrouterModel,
+      geminiApiKey: env.geminiApiKey,
+      geminiModel: env.geminiModel,
+      clientUrl: env.clientUrl,
+    };
+  };
 
   return {
     async chat(input: AiChatRequestInput): Promise<AiChatResponseDto> {
@@ -83,16 +116,40 @@ export function createAiService(deps: AiServiceDependencies = {}) {
       }
 
       const activeDepartments = await departmentService.getPublicDepartments();
-      const { apiKey, model } = getGeminiConfig();
+      const availableDepartmentSlugs = activeDepartments.map((d) => ({
+        slug: d.slug,
+        name: d.name,
+      }));
+      const providerConfig = resolveProviderConfig();
 
-      const aiOutput = await generateGuidance({
-        apiKey,
-        model,
-        message: input.message,
-        history: input.history,
-        language: input.language,
-        availableDepartmentSlugs: activeDepartments.map((d) => ({ slug: d.slug, name: d.name })),
-      });
+      let aiOutput: GeminiHealthGuidanceOutput;
+
+      if (providerConfig.openrouterApiKey?.trim()) {
+        aiOutput = await generateOpenRouter({
+          apiKey: providerConfig.openrouterApiKey,
+          model: providerConfig.openrouterModel || 'nvidia/nemotron-3.5-super-vl:free',
+          message: input.message,
+          history: input.history,
+          language: input.language,
+          availableDepartmentSlugs,
+          refererUrl: providerConfig.clientUrl,
+        });
+      } else if (providerConfig.geminiApiKey?.trim()) {
+        aiOutput = await generateGemini({
+          apiKey: providerConfig.geminiApiKey,
+          model: providerConfig.geminiModel || 'gemini-2.5-flash',
+          message: input.message,
+          history: input.history,
+          language: input.language,
+          availableDepartmentSlugs,
+        });
+      } else {
+        throw new AppError(
+          503,
+          'CareSync AI Health Assistant is currently unavailable because AI provider credentials are not configured.',
+          ERROR_CODES.SERVICE_UNAVAILABLE,
+        );
+      }
 
       const isEmergency = aiOutput.urgency === 'emergency';
 

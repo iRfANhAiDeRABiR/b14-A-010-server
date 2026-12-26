@@ -11,9 +11,12 @@ const SENSITIVE_KEY_PATTERN =
   /password|passwd|secret|token|jwt|cookie|authorization|uri|credential|apiKey|api_key|symptom|prescription|clinicalNote/i;
 
 const MONGO_URI_SECRET_PATTERN = /(mongodb(?:\+srv)?:\/\/)([^/@\s]+@)/gi;
+const API_KEY_TOKEN_PATTERN = /\b(sk-or-v1-[a-zA-Z0-9_-]+|AIza[0-9A-Za-z_-]{20,})\b/g;
 
 export function maskSensitiveText(text: string): string {
-  return text.replace(MONGO_URI_SECRET_PATTERN, '$1[REDACTED]@');
+  return text
+    .replace(MONGO_URI_SECRET_PATTERN, '$1[REDACTED]@')
+    .replace(API_KEY_TOKEN_PATTERN, '[REDACTED_API_KEY]');
 }
 
 export function sanitizeLogMeta(value: unknown, depth = 0): unknown {
